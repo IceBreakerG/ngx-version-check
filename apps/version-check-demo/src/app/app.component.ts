@@ -1,24 +1,27 @@
-import { Component, computed, Signal } from '@angular/core'
+import { Component, inject, OnInit, Signal } from '@angular/core'
 import { VersionCheckService } from 'ngx-version-check'
+
+const CHECK_INTERVAL_MS = 30000
 
 @Component({
   selector: 'app-root',
   templateUrl: './app.component.html',
-  styleUrls: ['./app.component.scss'],
-  standalone: false
+  styleUrls: ['./app.component.scss']
 })
-export class AppComponent {
+export class AppComponent implements OnInit {
   title = 'ngx-version-check'
-  hash: Signal<string> = computed(() => this.versionCheckService.hash())
-  version: Signal<string> = computed(() => this.versionCheckService.version())
 
-  constructor(private versionCheckService: VersionCheckService) {}
+  private readonly versionCheckService = inject(VersionCheckService)
+
+  hash: Signal<string> = this.versionCheckService.hash
+  version: Signal<string> = this.versionCheckService.version
+
+  private readonly showNotification = () => alert('New Version Available')
 
   ngOnInit() {
-    this.versionCheckService.startVersionChecking({ frequency: 30000, notification: this.showNotification })
-  }
-
-  showNotification() {
-    alert('New Version Available')
+    this.versionCheckService.startVersionChecking({
+      frequency: CHECK_INTERVAL_MS,
+      notification: this.showNotification
+    })
   }
 }
