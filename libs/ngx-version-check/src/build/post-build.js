@@ -17,7 +17,7 @@ process.argv.forEach((val, index) => {
   console.log(`${index}: ${val}`)
 })
 
-let project = process.argv[2]
+const project = process.argv[2]
 
 console.log(`\nProject: ${project}`)
 
@@ -25,8 +25,8 @@ if (!project) {
   console.log('Project name parameter is undefined. Using the /dist folder')
 }
 
-let outputDirectory = project ? `../../../../dist/${project}/browser/` : `../../../../dist/`
-let basePath = path.join(__dirname, outputDirectory)
+const outputDirectory = project ? `../../../../dist/${project}/browser/` : `../../../../dist/`
+const basePath = path.join(__dirname, outputDirectory)
 
 console.log(`Base Path: ${basePath}`)
 
@@ -50,19 +50,19 @@ let mainBundleFile = ''
 let main2015BundleFile = ''
 
 // RegExp to find main.bundle.js and main-es2015.bundle.js, even if it doesn't include a hash in it's name (dev build)
-let mainBundleRegexp = /^main.?([a-zA-Z0-9]*)?.js$/
-let main2015BundleRegexp = /^main-es2015.?([a-zA-Z0-9]*)?.js$/
+const mainBundleRegexp = /^main.?([a-zA-Z0-9]*)?.js$/
+const main2015BundleRegexp = /^main-es2015.?([a-zA-Z0-9]*)?.js$/
 
 // Update version number with the current date of the build
 // Courtesy of AwesomeInPerson
 // https://www.reddit.com/r/Angular2/comments/d2dim4/i_just_published_my_first_angular_8_library/ezuf9g5
-let now = new Date()
-let year = String(now.getFullYear())
-let month = String(now.getMonth() + 1).padStart(2, '0')
-let day = String(now.getDate()).padStart(2, '0')
+const now = new Date()
+const year = String(now.getFullYear())
+const month = String(now.getMonth() + 1).padStart(2, '0')
+const day = String(now.getDate()).padStart(2, '0')
 
 // Check if this is a new version from the same day
-let versionParts = versionFromFile.split('.')
+const versionParts = versionFromFile.split('.')
 let revision = ''
 
 if (versionParts.length > 3) {
@@ -84,7 +84,7 @@ readDir(`${basePath}`)
     if (mainBundleFile) {
       console.log('Main Bundle: ', mainBundleFile)
 
-      let matchHash = mainBundleFile.match(mainBundleRegexp)
+      const matchHash = mainBundleFile.match(mainBundleRegexp)
 
       // if it has a hash in it's name, mark it down
       if (matchHash.length > 1 && !!matchHash[1]) {
@@ -95,7 +95,7 @@ readDir(`${basePath}`)
     if (main2015BundleFile) {
       console.log('Main 2015 Bundle: ', main2015BundleFileBundleFile)
 
-      let matchHash = main2015BundleFile.match(main2015BundleRegexp)
+      const matchHash = main2015BundleFile.match(main2015BundleRegexp)
 
       // if it has a hash in it's name, mark it down
       if (matchHash.length > 1 && !!matchHash[1]) {

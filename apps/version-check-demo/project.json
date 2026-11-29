@@ -95,20 +95,9 @@
       }
     },
     "test": {
-      "executor": "@angular-devkit/build-angular:karma",
+      "executor": "@nx/jest:jest",
       "options": {
-        "main": "apps/version-check-demo/src/test.ts",
-        "polyfills": "apps/version-check-demo/src/polyfills.ts",
-        "tsConfig": "apps/version-check-demo/tsconfig.spec.json",
-        "karmaConfig": "apps/version-check-demo/karma.conf.js",
-        "assets": [
-          "apps/version-check-demo/src/favicon.ico",
-          "apps/version-check-demo/src/assets"
-        ],
-        "styles": [
-          "apps/version-check-demo/src/styles.scss"
-        ],
-        "scripts": []
+        "jestConfig": "apps/version-check-demo/jest.config.js"
       }
     },
     "lint": {

@@ -16,14 +16,14 @@
           "tsConfig": "libs/ngx-version-check/tsconfig.lib.prod.json"
         }
       },
-      "outputs": ["{workspaceRoot}/dist/ngx-version-check"]
+      "outputs": [
+        "{workspaceRoot}/dist/ngx-version-check"
+      ]
     },
     "test": {
-      "executor": "@angular-devkit/build-angular:karma",
+      "executor": "@nx/jest:jest",
       "options": {
-        "main": "libs/ngx-version-check/src/test.ts",
-        "tsConfig": "libs/ngx-version-check/tsconfig.spec.json",
-        "karmaConfig": "libs/ngx-version-check/karma.conf.js"
+        "jestConfig": "libs/ngx-version-check/jest.config.js"
       }
     },
     "lint": {

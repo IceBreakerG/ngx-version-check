@@ -6,8 +6,7 @@
     "paths": {
       "ngx-version-check": ["libs/ngx-version-check/src/public-api.ts"]
     },
-    "types": ["jasmine", "node"]
+    "types": ["jest", "node"]
   },
-  "files": ["src/test.ts", "src/polyfills.ts"],
   "include": ["src/**/*.spec.ts", "src/**/*.d.ts"]
 }

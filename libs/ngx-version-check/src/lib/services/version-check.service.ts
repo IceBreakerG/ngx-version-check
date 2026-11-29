@@ -35,7 +35,7 @@ export class VersionCheckService {
   // The values of currentHash and currentVersion will be replaced by the post-build.js script
   #currentHash = '{{POST_BUILD_ENTERS_HASH_HERE}}'
   #currentVersion = '{{POST_BUILD_ENTERS_VERSION_HERE}}'
-  #newVersionAvailable: boolean = false
+  #newVersionAvailable = false
   #timestamp = '{{POST_BUILD_ENTERS_TIMESTAMP_HERE}}'
   #versionCheckInterval: Subscription
 

@@ -6,7 +6,6 @@ import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http'
 
 describe('VersionCheckService', () => {
   let sut: VersionCheckService
-  let spy: any
 
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -35,30 +34,30 @@ describe('VersionCheckService', () => {
   })
 
   it('expect interface to be defined', () => {
-    let version: Version = {
+    const version: Version = {
       frequency: 10,
-      notification: () => {}
+      notification: () => undefined
     }
     expect(version.frequency).toBeDefined()
     expect(version.notification).toBeDefined()
   })
 
   it('expect startVersionChecking to be called with defaults', () => {
-    spy = spyOn(sut, 'startVersionChecking')
+    jest.spyOn(sut, 'startVersionChecking').mockImplementation(() => undefined)
     sut.startVersionChecking()
 
     expect(sut.startVersionChecking).toHaveBeenCalled()
   })
 
   it('expect startVersionChecking to be called with config', () => {
-    spy = spyOn(sut, 'startVersionChecking')
+    jest.spyOn(sut, 'startVersionChecking').mockImplementation(() => undefined)
     sut.startVersionChecking({ frequency: 30000 })
 
     expect(sut.startVersionChecking).toHaveBeenCalled()
   })
 
   it('expect stopVersionChecking to be called', () => {
-    spy = spyOn(sut, 'stopVersionChecking')
+    jest.spyOn(sut, 'stopVersionChecking').mockImplementation(() => undefined)
     sut.stopVersionChecking()
 
     expect(sut.stopVersionChecking).toHaveBeenCalled()
