@@ -1,8 +1,8 @@
 import { TestBed } from '@angular/core/testing'
 import { provideHttpClientTesting } from '@angular/common/http/testing'
 import { VersionCheckService } from './version-check.service'
-import { IVersionCheck } from 'version-check'
-import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
+import { Version } from '../interfaces'
+import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http'
 
 describe('VersionCheckService', () => {
   let sut: VersionCheckService
@@ -10,9 +10,9 @@ describe('VersionCheckService', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-    imports: [],
-    providers: [provideHttpClient(withInterceptorsFromDi()), provideHttpClientTesting()]
-})
+      imports: [],
+      providers: [provideHttpClient(withInterceptorsFromDi()), provideHttpClientTesting()]
+    })
 
     sut = TestBed.inject(VersionCheckService)
   })
@@ -29,18 +29,18 @@ describe('VersionCheckService', () => {
   })
 
   it('should have public properties defined', () => {
-    expect(sut['Version']).toBeDefined()
-    expect(sut['Hash']).toBeDefined()
-    expect(sut['NewVersionAvailable']).toBeDefined()
+    expect(sut['version']).toBeDefined()
+    expect(sut['hash']).toBeDefined()
+    expect(sut['newVersionAvailable']).toBeDefined()
   })
 
   it('expect interface to be defined', () => {
-    let iversioncheck: IVersionCheck = {
+    let version: Version = {
       frequency: 10,
       notification: () => {}
     }
-    expect(iversioncheck.frequency).toBeDefined()
-    expect(iversioncheck.notification).toBeDefined()
+    expect(version.frequency).toBeDefined()
+    expect(version.notification).toBeDefined()
   })
 
   it('expect startVersionChecking to be called with defaults', () => {

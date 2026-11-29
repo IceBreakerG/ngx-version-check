@@ -1,6 +1,3 @@
-/*
- * Public API Surface of version-check
- */
-
+// NGX Version Check Exports
 export * from './lib/interfaces'
-export * from './lib/version-check.service'
+export * from './lib/services'
