@@ -16,6 +16,7 @@ import { Version, VersionInfo } from '../interfaces'
 })
 export class VersionCheckService {
   // Injections
+  #destroyRef = inject(DestroyRef)
   #http: HttpClient = inject(HttpClient)
 
   // Service Properties
@@ -38,7 +39,6 @@ export class VersionCheckService {
   #currentVersion = '{{POST_BUILD_ENTERS_VERSION_HERE}}'
   #newVersionAvailable = false
   #timestamp = '{{POST_BUILD_ENTERS_TIMESTAMP_HERE}}'
-  #destroyRef = inject(DestroyRef)
   #versionCheckInterval: Subscription | undefined
 
   /** Will do the call and check if the hash has changed or not. */
