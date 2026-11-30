@@ -27,9 +27,6 @@ export class VersionCheckService {
   /** Flag showing if a new version of the application is available. */
   newVersionAvailable: Signal<boolean> = computed(() => this.#newVersionAvailable)
 
-  /** The timestamp of the current application build */
-  timestamp: Signal<string> = computed(() => this.#timestamp)
-
   /** The version number of the current application build */
   version: Signal<string> = computed(() => this.#currentVersion)
 
@@ -38,7 +35,6 @@ export class VersionCheckService {
   #currentHash = '{{POST_BUILD_ENTERS_HASH_HERE}}'
   #currentVersion = '{{POST_BUILD_ENTERS_VERSION_HERE}}'
   #newVersionAvailable = false
-  #timestamp = '{{POST_BUILD_ENTERS_TIMESTAMP_HERE}}'
   #versionCheckInterval: Subscription | undefined
 
   /** Will do the call and check if the hash has changed or not. */
@@ -48,7 +44,6 @@ export class VersionCheckService {
       (response) => {
         this.#newVersionAvailable =
           this.hasHashChanged(this.#currentHash, response.hash) ||
-          this.hasTimestampChanged(this.#timestamp, response.timestamp) ||
           this.hasVersionChanged(this.#currentVersion, response.version)
 
         // Stop checking for a new version if a new version is already available
@@ -109,22 +104,6 @@ export class VersionCheckService {
     }
 
     return currentHash !== newHash
-  }
-
-  /**
-   * Checks if the timestamp value has changed.
-   * This file has the JS timestamp, if it is a different one than in the version.json
-   * we are dealing with version change.
-   * @param currentTimestamp The current timestamp of the application.
-   * @param newTimestamp The new application timestamp from the version.json file.
-   * @returns Boolean value determining if the timestamp has changed between the application and version.json file.
-   */
-  private hasTimestampChanged(currentTimestamp: string, newTimestamp: string | undefined): boolean {
-    if (!currentTimestamp || !newTimestamp || currentTimestamp === '{{POST_BUILD_ENTERS_TIMESTAMP_HERE}}') {
-      return false
-    }
-
-    return currentTimestamp !== newTimestamp
   }
 
   /**

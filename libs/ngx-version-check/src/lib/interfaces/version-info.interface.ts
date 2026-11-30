@@ -2,7 +2,6 @@
 export interface VersionInfo {
   version: string
   hash: string
-  timestamp?: string
   /** Informational build date (YYYY.MM.DD). Not used for the new-version check. */
   buildDate?: string
 }
