@@ -77,8 +77,11 @@ export class VersionCheckService {
 
     this.#versionCheckInterval = interval(frequency)
       .pipe(takeUntilDestroyed(this.#destroyRef))
-      .subscribe(() => {
-        this.checkVersion(config.notification)
+      .subscribe({
+        next: () => this.checkVersion(config.notification),
+        complete: () => {
+          this.#versionCheckInterval = undefined
+        }
       })
   }
 
