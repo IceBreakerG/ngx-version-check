@@ -188,24 +188,26 @@ async function postBuild({ basePath, packageJsonPath, now = new Date() }) {
   console.log('End post build [ngx-version-check]\n')
 }
 
-async function main() {
+async function main(basePath) {
   console.log('Starting post build [ngx-version-check]\n')
 
   const project = process.argv[2]
 
-  if (!project) {
+  if (!project && !basePath) {
     console.log('Project name parameter is undefined. Using the /dist folder')
   }
 
-  const outputDirectory = project ? `../../../../dist/${project}/browser/` : `../../../../dist/`
-  const basePath = path.join(__dirname, outputDirectory)
+  const resolvedBasePath = basePath || path.join(
+    __dirname,
+    project ? `../../../../dist/${project}/browser/` : `../../../../dist/`
+  )
 
   console.log(`Project: ${project || '(none)'}`)
-  console.log(`Base Path: ${basePath}`)
+  console.log(`Base Path: ${resolvedBasePath}`)
 
   console.log('\nRunning post-build tasks [ngx-version-check]')
 
-  await postBuild({ basePath })
+  await postBuild({ basePath: resolvedBasePath })
 }
 
 if (require.main === module) {
@@ -216,6 +218,7 @@ if (require.main === module) {
 }
 
 module.exports = {
+  main,
   readLibraryVersion,
   isUnreleasedVersion,
   formatBuildDate,

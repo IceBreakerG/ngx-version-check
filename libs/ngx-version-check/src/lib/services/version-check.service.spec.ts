@@ -128,4 +128,88 @@ describe('VersionCheckService', () => {
     expect(requests[0].request.url).toMatch(/^version\.json\?t=/)
     requests.forEach(request => request.flush({ version: '0.0.0', hash: '' }))
   })
+
+  it('checkVersion calls the notification and stops checking when the hash changes', () => {
+    const { service, controller } = createService()
+    const notification = jest.fn()
+    const stopSpy = jest.spyOn(service, 'stopVersionChecking')
+
+    ;(service as any).currentHash = 'abc123'
+    ;(service as any).currentVersion = '21.0.0'
+
+    service.checkVersion(notification)
+
+    const requests = controller.match(() => true)
+    requests.forEach(request => request.flush({ version: '21.0.0', hash: 'def456' }))
+
+    expect(notification).toHaveBeenCalledTimes(1)
+    expect(stopSpy).toHaveBeenCalled()
+    expect(service.newVersionAvailable()).toBe(true)
+  })
+
+  it('checkVersion calls the notification and stops checking when the version changes', () => {
+    const { service, controller } = createService()
+    const notification = jest.fn()
+    const stopSpy = jest.spyOn(service, 'stopVersionChecking')
+
+    ;(service as any).currentHash = 'abc123'
+    ;(service as any).currentVersion = '21.0.0'
+
+    service.checkVersion(notification)
+
+    const requests = controller.match(() => true)
+    requests.forEach(request => request.flush({ version: '22.0.0', hash: 'abc123' }))
+
+    expect(notification).toHaveBeenCalledTimes(1)
+    expect(stopSpy).toHaveBeenCalled()
+    expect(service.newVersionAvailable()).toBe(true)
+  })
+
+  it('checkVersion does not call the notification when neither hash nor version changed', () => {
+    const { service, controller } = createService()
+    const notification = jest.fn()
+
+    ;(service as any).currentHash = 'abc123'
+    ;(service as any).currentVersion = '21.0.0'
+
+    service.checkVersion(notification)
+
+    const requests = controller.match(() => true)
+    requests.forEach(request => request.flush({ version: '21.0.0', hash: 'abc123' }))
+
+    expect(notification).not.toHaveBeenCalled()
+    expect(service.newVersionAvailable()).toBe(false)
+  })
+
+  it('checkVersion logs an error and does not call the notification on failure', () => {
+    const { service, controller } = createService()
+    const notification = jest.fn()
+    const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => undefined)
+
+    ;(service as any).currentHash = 'abc123'
+
+    service.checkVersion(notification)
+
+    const requests = controller.match(() => true)
+    requests.forEach(request => request.error(new ProgressEvent('error')))
+
+    expect(consoleSpy).toHaveBeenCalled()
+    expect(notification).not.toHaveBeenCalled()
+    expect(service.newVersionAvailable()).toBe(false)
+
+    consoleSpy.mockRestore()
+  })
+
+  it('checkVersion does not call the notification when none is provided', () => {
+    const { service, controller } = createService()
+
+    ;(service as any).currentHash = 'abc123'
+
+    service.checkVersion()
+
+    const requests = controller.match(() => true)
+    requests.forEach(request => request.flush({ version: '0.0.0', hash: 'def456' }))
+
+    expect(service.newVersionAvailable()).toBe(true)
+  })
 })

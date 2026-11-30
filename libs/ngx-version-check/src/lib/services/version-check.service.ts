@@ -22,32 +22,32 @@ export class VersionCheckService {
   // Service Properties
 
   /** The build hash of the current application build */
-  hash: Signal<string> = computed(() => this.#currentHash)
+  hash: Signal<string> = computed(() => this.currentHash)
 
   /** Flag showing if a new version of the application is available. */
-  newVersionAvailable: Signal<boolean> = computed(() => this.#newVersionAvailable)
+  newVersionAvailable: Signal<boolean> = computed(() => this.newVersionAvailableFlag)
 
   /** The version number of the current application build */
-  version: Signal<string> = computed(() => this.#currentVersion)
+  version: Signal<string> = computed(() => this.currentVersion)
 
   // Private Properties
   // The values of currentHash and currentVersion will be replaced by the post-build.js script
-  #currentHash = '{{POST_BUILD_ENTERS_HASH_HERE}}'
-  #currentVersion = '{{POST_BUILD_ENTERS_VERSION_HERE}}'
-  #newVersionAvailable = false
-  #versionCheckInterval: Subscription | undefined
+  private currentHash = '{{POST_BUILD_ENTERS_HASH_HERE}}'
+  private currentVersion = '{{POST_BUILD_ENTERS_VERSION_HERE}}'
+  private newVersionAvailableFlag = false
+  private versionCheckInterval: Subscription | undefined
 
   /** Will do the call and check if the hash has changed or not. */
   checkVersion(notification?: () => void): void {
     // Timestamp these requests to invalidate caches
     this.#http.get<VersionInfo>(`version.json?t=${new Date().getTime()}`).subscribe(
       (response) => {
-        this.#newVersionAvailable =
-          this.hasHashChanged(this.#currentHash, response.hash) ||
-          this.hasVersionChanged(this.#currentVersion, response.version)
+        this.newVersionAvailableFlag =
+          this.hasHashChanged(this.currentHash, response.hash) ||
+          this.hasVersionChanged(this.currentVersion, response.version)
 
         // Stop checking for a new version if a new version is already available
-        if (this.#newVersionAvailable) {
+        if (this.newVersionAvailableFlag) {
           this.stopVersionChecking()
 
           // Call the consuming client's notification method if one exists
@@ -70,21 +70,21 @@ export class VersionCheckService {
 
     const frequency = config.frequency ?? 1800000
 
-    this.#versionCheckInterval = interval(frequency)
+    this.versionCheckInterval = interval(frequency)
       .pipe(takeUntilDestroyed(this.#destroyRef))
       .subscribe({
         next: () => this.checkVersion(config.notification),
         complete: () => {
-          this.#versionCheckInterval = undefined
+          this.versionCheckInterval = undefined
         }
       })
   }
 
   /** Stops the version check interval. Safe to call when not running. */
   stopVersionChecking(): void {
-    if (this.#versionCheckInterval) {
-      this.#versionCheckInterval.unsubscribe()
-      this.#versionCheckInterval = undefined
+    if (this.versionCheckInterval) {
+      this.versionCheckInterval.unsubscribe()
+      this.versionCheckInterval = undefined
     }
   }
 

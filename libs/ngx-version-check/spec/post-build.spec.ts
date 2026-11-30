@@ -3,6 +3,7 @@ import * as os from 'os'
 import * as path from 'path'
 
 const {
+  main,
   readLibraryVersion,
   isUnreleasedVersion,
   formatBuildDate,
@@ -152,6 +153,49 @@ describe('post-build', () => {
 
       const bundle = fs.readFileSync(path.join(fixture.basePath, 'main-abc123.js'), 'utf8')
       expect(bundle).toContain('"2026.11.29.1"')
+    })
+
+    it('writes empty hash and still stamps the bundle when the bundle name has no hash', async () => {
+      const fixture = track(makeFixture({ libraryVersion: '21.0.0', versionFromFile: '0.0.0', bundleFileName: 'main.js' }))
+
+      await postBuild({ basePath: fixture.basePath, packageJsonPath: fixture.libPackageJson, now: NOW })
+
+      const written = JSON.parse(fs.readFileSync(path.join(fixture.basePath, 'version.json'), 'utf8'))
+      expect(written.hash).toBe('')
+      const bundle = fs.readFileSync(path.join(fixture.basePath, 'main.js'), 'utf8')
+      expect(bundle).not.toContain('{{POST_BUILD_ENTERS_HASH_HERE}}')
+    })
+
+    it('extracts the hash from the es2015 bundle when present', async () => {
+      const fixture = track(makeFixture({ libraryVersion: '21.0.0', versionFromFile: '0.0.0', bundleFileName: 'main-es2015-def456.js' }))
+
+      await postBuild({ basePath: fixture.basePath, packageJsonPath: fixture.libPackageJson, now: NOW })
+
+      const written = JSON.parse(fs.readFileSync(path.join(fixture.basePath, 'version.json'), 'utf8'))
+      expect(written.hash).toBe('def456')
+      const bundle = fs.readFileSync(path.join(fixture.basePath, 'main-es2015-def456.js'), 'utf8')
+      expect(bundle).toContain('"def456"')
+    })
+
+    it('writes version.json and exits early when no bundle is found', async () => {
+      const fixture = track(makeFixture({ libraryVersion: '21.0.0', versionFromFile: '0.0.0', bundleFileName: null }))
+
+      await postBuild({ basePath: fixture.basePath, packageJsonPath: fixture.libPackageJson, now: NOW })
+
+      const written = JSON.parse(fs.readFileSync(path.join(fixture.basePath, 'version.json'), 'utf8'))
+      expect(written).toEqual({ version: '21.0.0', hash: '', buildDate: '2026.11.29' })
+    })
+  })
+
+  describe('main', () => {
+    it('runs postBuild against the given basePath', async () => {
+      const fixture = track(makeFixture({ libraryVersion: '21.0.0', versionFromFile: '0.0.0' }))
+
+      await main(fixture.basePath)
+
+      const written = JSON.parse(fs.readFileSync(path.join(fixture.basePath, 'version.json'), 'utf8'))
+      expect(written.hash).toBe('abc123')
+      expect(written.buildDate).toMatch(/^\d{4}\.\d{2}\.\d{2}$/)
     })
   })
 })
