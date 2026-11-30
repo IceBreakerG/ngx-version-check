@@ -14,7 +14,7 @@ The stamped version is the **semver from the library package.json** (`libs/ngx-v
 
 - `version`: the semver from the library package.json (e.g. `21.0.0`)
 - `hash`: the build hash of the main bundle
-- `buildDate`: the build date (`YYYY-MM-DD`), written alongside the version for debugging/logging. It is **not** used for the new-version check — the service compares the `version` string (and the build hash/timestamp), never the build date.
+- `buildDate`: the build date (`YYYY.MM.DD`), written alongside the version for debugging/logging. It is **not** used for the new-version check — the service compares the `version` string (and the build hash/timestamp), never the build date.
 
 The `{{POST_BUILD_ENTERS_VERSION_HERE}}` placeholder in the main bundle is stamped with the same semver.
 

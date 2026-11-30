@@ -18,7 +18,7 @@
  * When the library package.json version is the default 0.0.0 (unreleased), the
  * script falls back to the date-based scheme (YYYY.MM.DD, optionally with the
  * same-day revision counter). The build date is always written alongside the
- * version as an informational buildDate field (YYYY-MM-DD).
+ * version as an informational buildDate field (YYYY.MM.DD).
  */
 
 const path = require('path')
@@ -61,12 +61,12 @@ function isUnreleasedVersion(version) {
   return !version || version === '0.0.0'
 }
 
-/** Formats a date as YYYY-MM-DD (used for the informational buildDate field). */
+/** Formats a date as YYYY.MM.DD (used for the informational buildDate field). */
 function formatBuildDate(now = new Date()) {
   const year = now.getFullYear()
   const month = String(now.getMonth() + 1).padStart(2, '0')
   const day = String(now.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
+  return `${year}.${month}.${day}`
 }
 
 /**
@@ -176,6 +176,7 @@ async function postBuild({ basePath, packageJsonPath, now = new Date() }) {
 
     console.log(`Application Version: ${appVersion}`)
     console.log(`Application Hash: ${mainHash}`)
+    console.log(`Application Build Date: ${buildDate}`)
 
     const replacedFile = bundleData
       .replace(/{{POST_BUILD_ENTERS_HASH_HERE}}/g, mainHash)

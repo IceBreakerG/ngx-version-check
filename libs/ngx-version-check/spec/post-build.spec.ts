@@ -68,12 +68,12 @@ describe('post-build', () => {
   })
 
   describe('formatBuildDate', () => {
-    it('formats as YYYY-MM-DD', () => {
-      expect(formatBuildDate(NOW)).toBe('2026-11-29')
+    it('formats as YYYY.MM.DD', () => {
+      expect(formatBuildDate(NOW)).toBe('2026.11.29')
     })
 
     it('zero-pads month and day', () => {
-      expect(formatBuildDate(new Date(2026, 0, 5))).toBe('2026-01-05')
+      expect(formatBuildDate(new Date(2026, 0, 5))).toBe('2026.01.05')
     })
   })
 
@@ -131,7 +131,7 @@ describe('post-build', () => {
       await postBuild({ basePath: fixture.basePath, packageJsonPath: fixture.libPackageJson, now: NOW })
 
       const written = JSON.parse(fs.readFileSync(path.join(fixture.basePath, 'version.json'), 'utf8'))
-      expect(written).toEqual({ version: '21.0.0', hash: 'abc123', buildDate: '2026-11-29' })
+      expect(written).toEqual({ version: '21.0.0', hash: 'abc123', buildDate: '2026.11.29' })
 
       const bundle = fs.readFileSync(path.join(fixture.basePath, 'main-abc123.js'), 'utf8')
       expect(bundle).toContain('"21.0.0"')
@@ -147,7 +147,7 @@ describe('post-build', () => {
 
       const written = JSON.parse(fs.readFileSync(path.join(fixture.basePath, 'version.json'), 'utf8'))
       expect(written.version).toBe('2026.11.29.1')
-      expect(written.buildDate).toBe('2026-11-29')
+      expect(written.buildDate).toBe('2026.11.29')
       expect(written.hash).toBe('abc123')
 
       const bundle = fs.readFileSync(path.join(fixture.basePath, 'main-abc123.js'), 'utf8')
