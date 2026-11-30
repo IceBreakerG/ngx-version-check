@@ -1,5 +1,6 @@
 // Angular Imports
 import { computed, inject, Injectable, DestroyRef, Signal } from '@angular/core'
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop'
 import { HttpClient } from '@angular/common/http'
 import { interval, Subscription } from 'rxjs'
 
@@ -37,11 +38,8 @@ export class VersionCheckService {
   #currentVersion = '{{POST_BUILD_ENTERS_VERSION_HERE}}'
   #newVersionAvailable = false
   #timestamp = '{{POST_BUILD_ENTERS_TIMESTAMP_HERE}}'
+  #destroyRef = inject(DestroyRef)
   #versionCheckInterval: Subscription | undefined
-
-  constructor() {
-    inject(DestroyRef).onDestroy(() => this.stopVersionChecking())
-  }
 
   /** Will do the call and check if the hash has changed or not. */
   checkVersion(notification?: () => void): void {
@@ -77,9 +75,11 @@ export class VersionCheckService {
 
     const frequency = config.frequency ?? 1800000
 
-    this.#versionCheckInterval = interval(frequency).subscribe(() => {
-      this.checkVersion(config.notification)
-    })
+    this.#versionCheckInterval = interval(frequency)
+      .pipe(takeUntilDestroyed(this.#destroyRef))
+      .subscribe(() => {
+        this.checkVersion(config.notification)
+      })
   }
 
   /** Stops the version check interval. Safe to call when not running. */
