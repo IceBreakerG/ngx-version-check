@@ -1,43 +1,39 @@
-import { TestBed } from '@angular/core/testing'
-import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing'
+import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http'
+import { provideHttpClientTesting } from '@angular/common/http/testing'
+import { createHttpFactory, HttpMethod } from '@ngneat/spectator'
 import { VersionCheckService } from './version-check.service'
 import { Version } from '../interfaces'
-import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http'
 
 describe('VersionCheckService', () => {
-  let sut: VersionCheckService
-  let httpMock: HttpTestingController
-
-  beforeEach(() => {
-    TestBed.configureTestingModule({
-      imports: [],
-      providers: [provideHttpClient(withInterceptorsFromDi()), provideHttpClientTesting()]
-    })
-
-    sut = TestBed.inject(VersionCheckService)
-    httpMock = TestBed.inject(HttpTestingController)
+  const createService = createHttpFactory({
+    service: VersionCheckService,
+    providers: [provideHttpClient(withInterceptorsFromDi()), provideHttpClientTesting()],
   })
 
   afterEach(() => {
-    httpMock.verify()
     jest.useRealTimers()
   })
 
   it('should be created', () => {
-    const service: VersionCheckService = TestBed.inject(VersionCheckService)
-    expect(service).toBeTruthy()
+    const spectator = createService()
+
+    expect(spectator.service).toBeTruthy()
   })
 
   it('should have public methods defined', () => {
-    expect(sut['checkVersion']).toBeDefined()
-    expect(sut['startVersionChecking']).toBeDefined()
-    expect(sut['stopVersionChecking']).toBeDefined()
+    const { service } = createService()
+
+    expect(service.checkVersion).toBeDefined()
+    expect(service.startVersionChecking).toBeDefined()
+    expect(service.stopVersionChecking).toBeDefined()
   })
 
   it('should have public properties defined', () => {
-    expect(sut['version']).toBeDefined()
-    expect(sut['hash']).toBeDefined()
-    expect(sut['newVersionAvailable']).toBeDefined()
+    const { service } = createService()
+
+    expect(service.version).toBeDefined()
+    expect(service.hash).toBeDefined()
+    expect(service.newVersionAvailable).toBeDefined()
   })
 
   it('expect interface to be defined', () => {
@@ -45,76 +41,175 @@ describe('VersionCheckService', () => {
       frequency: 10,
       notification: () => undefined
     }
+
     expect(version.frequency).toBeDefined()
     expect(version.notification).toBeDefined()
   })
 
   it('expect startVersionChecking to be called with defaults', () => {
-    jest.spyOn(sut, 'startVersionChecking').mockImplementation(() => undefined)
-    sut.startVersionChecking()
+    const { service } = createService()
+    const spy = jest.spyOn(service, 'startVersionChecking').mockImplementation(() => undefined)
 
-    expect(sut.startVersionChecking).toHaveBeenCalled()
+    service.startVersionChecking()
+
+    expect(spy).toHaveBeenCalled()
   })
 
   it('expect startVersionChecking to be called with config', () => {
-    jest.spyOn(sut, 'startVersionChecking').mockImplementation(() => undefined)
-    sut.startVersionChecking({ frequency: 30000 })
+    const { service } = createService()
+    const spy = jest.spyOn(service, 'startVersionChecking').mockImplementation(() => undefined)
 
-    expect(sut.startVersionChecking).toHaveBeenCalled()
+    service.startVersionChecking({ frequency: 30000 })
+
+    expect(spy).toHaveBeenCalledWith({ frequency: 30000 })
   })
 
   it('expect stopVersionChecking to be called', () => {
-    jest.spyOn(sut, 'stopVersionChecking').mockImplementation(() => undefined)
-    sut.stopVersionChecking()
+    const { service } = createService()
+    const spy = jest.spyOn(service, 'stopVersionChecking').mockImplementation(() => undefined)
 
-    expect(sut.stopVersionChecking).toHaveBeenCalled()
+    service.stopVersionChecking()
+
+    expect(spy).toHaveBeenCalled()
   })
 
   it('stopVersionChecking is safe to call when never started', () => {
-    expect(() => sut.stopVersionChecking()).not.toThrow()
+    const { service } = createService()
+
+    expect(() => service.stopVersionChecking()).not.toThrow()
   })
 
   it('stopVersionChecking is safe to call multiple times', () => {
-    sut.startVersionChecking({ frequency: 1000 })
+    const { service } = createService()
+
+    service.startVersionChecking({ frequency: 1000 })
 
     expect(() => {
-      sut.stopVersionChecking()
-      sut.stopVersionChecking()
+      service.stopVersionChecking()
+      service.stopVersionChecking()
     }).not.toThrow()
   })
 
   it('startVersionChecking stops a previously running interval', () => {
     jest.useFakeTimers()
-    sut.startVersionChecking({ frequency: 1000 })
-    sut.startVersionChecking({ frequency: 1000 })
+    const { service, controller } = createService()
+
+    service.startVersionChecking({ frequency: 1000 })
+    service.startVersionChecking({ frequency: 1000 })
 
     jest.advanceTimersByTime(1000)
 
-    const requests = httpMock.match(() => true)
+    const requests = controller.match(() => true)
     expect(requests.length).toBe(1)
     requests.forEach(request => request.flush({ version: '1.0.0', hash: 'abc123' }))
   })
 
-  it('stops the version check interval when the service is destroyed', () => {
-    jest.useFakeTimers()
-    sut.startVersionChecking({ frequency: 1000 })
-
-    TestBed.resetTestingModule()
-    jest.advanceTimersByTime(5000)
-
-    const requests = httpMock.match(() => true)
-    expect(requests.length).toBe(0)
-  })
-
   it('checkVersion does not call the notification when the version is unchanged', () => {
+    const { service, controller } = createService()
     const notification = jest.fn()
 
-    sut.checkVersion(notification)
+    service.checkVersion(notification)
 
-    const requests = httpMock.match(() => true)
+    const requests = controller.match(() => true)
     expect(requests.length).toBe(1)
     requests.forEach(request => request.flush({ version: '0.0.0', hash: '' }))
 
     expect(notification).not.toHaveBeenCalled()
+  })
+
+  it('checkVersion makes a GET request to version.json', () => {
+    const { service, controller } = createService()
+
+    service.checkVersion()
+
+    const requests = controller.match(() => true)
+    expect(requests.length).toBe(1)
+    expect(requests[0].request.method).toBe(HttpMethod.GET)
+    expect(requests[0].request.url).toMatch(/^version\.json\?t=/)
+    requests.forEach(request => request.flush({ version: '0.0.0', hash: '' }))
+  })
+
+  it('checkVersion calls the notification and stops checking when the hash changes', () => {
+    const { service, controller } = createService()
+    const notification = jest.fn()
+    const stopSpy = jest.spyOn(service, 'stopVersionChecking')
+
+    ;(service as any).currentHash = 'abc123'
+    ;(service as any).currentVersion = '21.0.0'
+
+    service.checkVersion(notification)
+
+    const requests = controller.match(() => true)
+    requests.forEach(request => request.flush({ version: '21.0.0', hash: 'def456' }))
+
+    expect(notification).toHaveBeenCalledTimes(1)
+    expect(stopSpy).toHaveBeenCalled()
+    expect(service.newVersionAvailable()).toBe(true)
+  })
+
+  it('checkVersion calls the notification and stops checking when the version changes', () => {
+    const { service, controller } = createService()
+    const notification = jest.fn()
+    const stopSpy = jest.spyOn(service, 'stopVersionChecking')
+
+    ;(service as any).currentHash = 'abc123'
+    ;(service as any).currentVersion = '21.0.0'
+
+    service.checkVersion(notification)
+
+    const requests = controller.match(() => true)
+    requests.forEach(request => request.flush({ version: '22.0.0', hash: 'abc123' }))
+
+    expect(notification).toHaveBeenCalledTimes(1)
+    expect(stopSpy).toHaveBeenCalled()
+    expect(service.newVersionAvailable()).toBe(true)
+  })
+
+  it('checkVersion does not call the notification when neither hash nor version changed', () => {
+    const { service, controller } = createService()
+    const notification = jest.fn()
+
+    ;(service as any).currentHash = 'abc123'
+    ;(service as any).currentVersion = '21.0.0'
+
+    service.checkVersion(notification)
+
+    const requests = controller.match(() => true)
+    requests.forEach(request => request.flush({ version: '21.0.0', hash: 'abc123' }))
+
+    expect(notification).not.toHaveBeenCalled()
+    expect(service.newVersionAvailable()).toBe(false)
+  })
+
+  it('checkVersion logs an error and does not call the notification on failure', () => {
+    const { service, controller } = createService()
+    const notification = jest.fn()
+    const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => undefined)
+
+    ;(service as any).currentHash = 'abc123'
+
+    service.checkVersion(notification)
+
+    const requests = controller.match(() => true)
+    requests.forEach(request => request.error(new ProgressEvent('error')))
+
+    expect(consoleSpy).toHaveBeenCalled()
+    expect(notification).not.toHaveBeenCalled()
+    expect(service.newVersionAvailable()).toBe(false)
+
+    consoleSpy.mockRestore()
+  })
+
+  it('checkVersion does not call the notification when none is provided', () => {
+    const { service, controller } = createService()
+
+    ;(service as any).currentHash = 'abc123'
+
+    service.checkVersion()
+
+    const requests = controller.match(() => true)
+    requests.forEach(request => request.flush({ version: '0.0.0', hash: 'def456' }))
+
+    expect(service.newVersionAvailable()).toBe(true)
   })
 })

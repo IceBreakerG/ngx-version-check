@@ -1,37 +1,31 @@
-import { TestBed } from '@angular/core/testing'
 import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http'
 import { provideHttpClientTesting } from '@angular/common/http/testing'
+import { createComponentFactory } from '@ngneat/spectator'
 import { AppComponent } from './app.component'
 
 describe('AppComponent', () => {
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [AppComponent],
-      providers: [provideHttpClient(withInterceptorsFromDi()), provideHttpClientTesting()]
-    }).compileComponents()
+  const createComponent = createComponentFactory({
+    component: AppComponent,
+    providers: [provideHttpClient(withInterceptorsFromDi()), provideHttpClientTesting()]
   })
 
   it('should create the app', () => {
-    const fixture = TestBed.createComponent(AppComponent)
-    const app = fixture.debugElement.componentInstance
+    const spectator = createComponent()
 
-    expect(app).toBeTruthy()
+    expect(spectator.component).toBeTruthy()
   })
 
   it(`should have as title 'ngx-version-check'`, () => {
-    const fixture = TestBed.createComponent(AppComponent)
-    const app = fixture.debugElement.componentInstance
+    const spectator = createComponent()
 
-    expect(app.title).toEqual('ngx-version-check')
+    expect(spectator.component.title).toEqual('ngx-version-check')
   })
 
   it('should render title', () => {
-    const fixture = TestBed.createComponent(AppComponent)
+    const spectator = createComponent()
 
-    fixture.detectChanges()
+    spectator.detectChanges()
 
-    const compiled = fixture.debugElement.nativeElement
-
-    expect(compiled.querySelector('.content span').textContent).toContain('ngx-version-check app is running!')
+    expect(spectator.element.querySelector('.content span')?.textContent).toContain('ngx-version-check app is running!')
   })
 })
