@@ -1,11 +1,12 @@
 import { TestBed } from '@angular/core/testing'
-import { provideHttpClientTesting } from '@angular/common/http/testing'
+import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing'
 import { VersionCheckService } from './version-check.service'
 import { Version } from '../interfaces'
 import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http'
 
 describe('VersionCheckService', () => {
   let sut: VersionCheckService
+  let httpMock: HttpTestingController
 
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -14,6 +15,12 @@ describe('VersionCheckService', () => {
     })
 
     sut = TestBed.inject(VersionCheckService)
+    httpMock = TestBed.inject(HttpTestingController)
+  })
+
+  afterEach(() => {
+    httpMock.verify()
+    jest.useRealTimers()
   })
 
   it('should be created', () => {
@@ -61,5 +68,53 @@ describe('VersionCheckService', () => {
     sut.stopVersionChecking()
 
     expect(sut.stopVersionChecking).toHaveBeenCalled()
+  })
+
+  it('stopVersionChecking is safe to call when never started', () => {
+    expect(() => sut.stopVersionChecking()).not.toThrow()
+  })
+
+  it('stopVersionChecking is safe to call multiple times', () => {
+    sut.startVersionChecking({ frequency: 1000 })
+
+    expect(() => {
+      sut.stopVersionChecking()
+      sut.stopVersionChecking()
+    }).not.toThrow()
+  })
+
+  it('startVersionChecking stops a previously running interval', () => {
+    jest.useFakeTimers()
+    sut.startVersionChecking({ frequency: 1000 })
+    sut.startVersionChecking({ frequency: 1000 })
+
+    jest.advanceTimersByTime(1000)
+
+    const requests = httpMock.match(() => true)
+    expect(requests.length).toBe(1)
+    requests.forEach(request => request.flush({ version: '1.0.0', hash: 'abc123' }))
+  })
+
+  it('stops the version check interval when the service is destroyed', () => {
+    jest.useFakeTimers()
+    sut.startVersionChecking({ frequency: 1000 })
+
+    TestBed.resetTestingModule()
+    jest.advanceTimersByTime(5000)
+
+    const requests = httpMock.match(() => true)
+    expect(requests.length).toBe(0)
+  })
+
+  it('checkVersion does not call the notification when the version is unchanged', () => {
+    const notification = jest.fn()
+
+    sut.checkVersion(notification)
+
+    const requests = httpMock.match(() => true)
+    expect(requests.length).toBe(1)
+    requests.forEach(request => request.flush({ version: '0.0.0', hash: '' }))
+
+    expect(notification).not.toHaveBeenCalled()
   })
 })

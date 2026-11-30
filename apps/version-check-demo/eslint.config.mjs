@@ -1,5 +1,6 @@
 import nx from "@nx/eslint-plugin";
 import baseConfig from "../../eslint.config.mjs";
+import classSections from "../../tools/rules/class-sections.js";
 
 export default [
     ...nx.configs["flat/angular"],
@@ -9,7 +10,15 @@ export default [
         files: [
             "**/*.ts"
         ],
+        plugins: {
+            "local": {
+                rules: {
+                    "class-sections": classSections
+                }
+            }
+        },
         rules: {
+            "local/class-sections": "error",
             "@angular-eslint/directive-selector": [
                 "error",
                 {

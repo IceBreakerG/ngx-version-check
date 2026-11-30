@@ -1,10 +1,11 @@
 // Angular Imports
-import { computed, inject, Injectable, Signal } from '@angular/core'
+import { computed, inject, Injectable, DestroyRef, Signal } from '@angular/core'
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop'
 import { HttpClient } from '@angular/common/http'
 import { interval, Subscription } from 'rxjs'
 
 // Local Imports
-import { Version } from '../interfaces'
+import { Version, VersionInfo } from '../interfaces'
 
 /**
  * Author: Henrik Peinar
@@ -15,6 +16,7 @@ import { Version } from '../interfaces'
 })
 export class VersionCheckService {
   // Injections
+  #destroyRef = inject(DestroyRef)
   #http: HttpClient = inject(HttpClient)
 
   // Service Properties
@@ -37,13 +39,13 @@ export class VersionCheckService {
   #currentVersion = '{{POST_BUILD_ENTERS_VERSION_HERE}}'
   #newVersionAvailable = false
   #timestamp = '{{POST_BUILD_ENTERS_TIMESTAMP_HERE}}'
-  #versionCheckInterval: Subscription
+  #versionCheckInterval: Subscription | undefined
 
   /** Will do the call and check if the hash has changed or not. */
-  checkVersion(notification: any): void {
+  checkVersion(notification?: () => void): void {
     // Timestamp these requests to invalidate caches
-    this.#http.get(`version.json?t=${new Date().getTime()}`).subscribe(
-      (response: any) => {
+    this.#http.get<VersionInfo>(`version.json?t=${new Date().getTime()}`).subscribe(
+      (response) => {
         this.#newVersionAvailable =
           this.hasHashChanged(this.#currentHash, response.hash) ||
           this.hasTimestampChanged(this.#timestamp, response.timestamp) ||
@@ -65,17 +67,30 @@ export class VersionCheckService {
 
   /**
    * Starts the version check interval for the specified frequency.
+   * Any previously running interval is stopped first so only one check runs at a time.
    * @param config The configuration parameters for the notification function and version check frequency.
    */
-  startVersionChecking(config: Version = { notification: null, frequency: 1800000 }): void {
-    this.#versionCheckInterval = interval(config.frequency).subscribe(() => {
-      this.checkVersion(config.notification)
-    })
+  startVersionChecking(config: Version = {}): void {
+    this.stopVersionChecking()
+
+    const frequency = config.frequency ?? 1800000
+
+    this.#versionCheckInterval = interval(frequency)
+      .pipe(takeUntilDestroyed(this.#destroyRef))
+      .subscribe({
+        next: () => this.checkVersion(config.notification),
+        complete: () => {
+          this.#versionCheckInterval = undefined
+        }
+      })
   }
 
-  /** Stops the version check interval. */
+  /** Stops the version check interval. Safe to call when not running. */
   stopVersionChecking(): void {
-    this.#versionCheckInterval.unsubscribe()
+    if (this.#versionCheckInterval) {
+      this.#versionCheckInterval.unsubscribe()
+      this.#versionCheckInterval = undefined
+    }
   }
 
   //#region Private Methods
@@ -88,8 +103,8 @@ export class VersionCheckService {
    * @param newHash The new application hash from the version.json file.
    * @returns Boolean value determining if the hash has changed between the application and version.json file.
    */
-  private hasHashChanged(currentHash: string, newHash: string): boolean {
-    if (!currentHash || currentHash === '{{POST_BUILD_ENTERS_HASH_HERE}}') {
+  private hasHashChanged(currentHash: string, newHash: string | undefined): boolean {
+    if (!currentHash || !newHash || currentHash === '{{POST_BUILD_ENTERS_HASH_HERE}}') {
       return false
     }
 
@@ -104,8 +119,8 @@ export class VersionCheckService {
    * @param newTimestamp The new application timestamp from the version.json file.
    * @returns Boolean value determining if the timestamp has changed between the application and version.json file.
    */
-  private hasTimestampChanged(currentTimestamp: string, newTimestamp: string): boolean {
-    if (!currentTimestamp || currentTimestamp === '{{POST_BUILD_ENTERS_TIMESTAMP_HERE}}') {
+  private hasTimestampChanged(currentTimestamp: string, newTimestamp: string | undefined): boolean {
+    if (!currentTimestamp || !newTimestamp || currentTimestamp === '{{POST_BUILD_ENTERS_TIMESTAMP_HERE}}') {
       return false
     }
 
@@ -120,8 +135,8 @@ export class VersionCheckService {
    * @param newVersion The new application version from the version.json file.
    * @returns Boolean value determining if the version has changed between the application and version.json file.
    */
-  private hasVersionChanged(currentVersion: string, newVersion: string): boolean {
-    if (!currentVersion || currentVersion === '{{POST_BUILD_ENTERS_VERSION_HERE}}') {
+  private hasVersionChanged(currentVersion: string, newVersion: string | undefined): boolean {
+    if (!currentVersion || !newVersion || currentVersion === '{{POST_BUILD_ENTERS_VERSION_HERE}}') {
       return false
     }
 
