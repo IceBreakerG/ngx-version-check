@@ -9,6 +9,8 @@ const {
   formatBuildDate,
   computeDateBasedVersion,
   resolveAppVersion,
+  readVersionFromFile,
+  extractHash,
   postBuild,
 } = require('../src/build/post-build.js')
 
@@ -197,5 +199,84 @@ describe('post-build', () => {
       expect(written.hash).toBe('abc123')
       expect(written.buildDate).toMatch(/^\d{4}\.\d{2}\.\d{2}$/)
     })
+  })
+})
+
+describe('post-build coverage gaps', () => {
+  let fixtures: string[] = []
+
+  afterEach(() => {
+    for (const dir of fixtures) {
+      fs.rmSync(dir, { recursive: true, force: true })
+    }
+    fixtures = []
+  })
+
+  function track<T extends { dir: string }>(fixture: T): T {
+    fixtures.push(fixture.dir)
+    return fixture
+  }
+
+  it('readLibraryVersion falls back to 0.0.0 when the file contains invalid JSON', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'post-build-'))
+    fixtures.push(dir)
+    const bad = path.join(dir, 'bad.json')
+    fs.writeFileSync(bad, 'not json')
+
+    await expect(readLibraryVersion(bad)).resolves.toBe('0.0.0')
+  })
+
+  it('readLibraryVersion falls back to 0.0.0 when the version is not a string', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'post-build-'))
+    fixtures.push(dir)
+    const bad = path.join(dir, 'bad.json')
+    fs.writeFileSync(bad, JSON.stringify({ version: 21 }))
+
+    await expect(readLibraryVersion(bad)).resolves.toBe('0.0.0')
+  })
+
+  it('readVersionFromFile falls back to 0.0.0 when version.json is missing', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'post-build-'))
+    fixtures.push(dir)
+
+    await expect(readVersionFromFile(dir)).resolves.toBe('0.0.0')
+  })
+
+  it('extractHash returns an empty string when the bundle name has no hash', () => {
+    expect(extractHash('main.js', /^main(?:-([a-zA-Z0-9]+))?\.js$/)).toBe('')
+  })
+
+  it('computeDateBasedVersion increments the revision when the file version already has one', () => {
+    expect(computeDateBasedVersion('2026.11.29.1', NOW)).toBe('2026.11.29.2')
+  })
+
+  it('postBuild prefers the es2015 bundle hash when it has one', async () => {
+    const fixture = track(makeFixture({ libraryVersion: '21.0.0', versionFromFile: '0.0.0', bundleFileName: 'main-abc123.js' }))
+    fs.writeFileSync(path.join(fixture.basePath, 'main-es2015-def456.js'), 'const h = "{{POST_BUILD_ENTERS_HASH_HERE}}";\n')
+
+    await postBuild({ basePath: fixture.basePath, packageJsonPath: fixture.libPackageJson, now: NOW })
+
+    const written = JSON.parse(fs.readFileSync(path.join(fixture.basePath, 'version.json'), 'utf8'))
+    expect(written.hash).toBe('def456')
+  })
+
+  it('postBuild falls back to the main bundle hash when the es2015 bundle has none', async () => {
+    const fixture = track(makeFixture({ libraryVersion: '21.0.0', versionFromFile: '0.0.0', bundleFileName: 'main-abc123.js' }))
+    fs.writeFileSync(path.join(fixture.basePath, 'main-es2015.js'), 'const h = "{{POST_BUILD_ENTERS_HASH_HERE}}";\n')
+
+    await postBuild({ basePath: fixture.basePath, packageJsonPath: fixture.libPackageJson, now: NOW })
+
+    const written = JSON.parse(fs.readFileSync(path.join(fixture.basePath, 'version.json'), 'utf8'))
+    expect(written.hash).toBe('abc123')
+  })
+
+  it('main rejects when the resolved base path does not exist', async () => {
+    const project = `nonexistent-project-${Date.now()}`
+    process.argv[2] = project
+    try {
+      await expect(main()).rejects.toThrow()
+    } finally {
+      delete process.argv[2]
+    }
   })
 })
