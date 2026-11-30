@@ -9,19 +9,21 @@ const CHECK_INTERVAL_MS = 30000
   styleUrls: ['./app.component.scss']
 })
 export class AppComponent implements OnInit {
+  // Injections
+  #versionCheckService = inject(VersionCheckService)
+
+  // Service Properties
+  hash: Signal<string> = this.#versionCheckService.hash
   title = 'ngx-version-check'
+  version: Signal<string> = this.#versionCheckService.version
 
-  private readonly versionCheckService = inject(VersionCheckService)
-
-  hash: Signal<string> = this.versionCheckService.hash
-  version: Signal<string> = this.versionCheckService.version
-
-  private readonly showNotification = () => alert('New Version Available')
+  // Private Properties
+  #showNotification = () => alert('New Version Available')
 
   ngOnInit() {
-    this.versionCheckService.startVersionChecking({
+    this.#versionCheckService.startVersionChecking({
       frequency: CHECK_INTERVAL_MS,
-      notification: this.showNotification
+      notification: this.#showNotification
     })
   }
 }
