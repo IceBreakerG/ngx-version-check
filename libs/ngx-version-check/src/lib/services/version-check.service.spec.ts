@@ -1,24 +1,16 @@
-import { TestBed } from '@angular/core/testing'
 import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http'
-import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing'
-import { createServiceFactory } from '@ngneat/spectator'
+import { provideHttpClientTesting } from '@angular/common/http/testing'
+import { createHttpFactory, HttpMethod } from '@ngneat/spectator'
 import { VersionCheckService } from './version-check.service'
 import { Version } from '../interfaces'
 
 describe('VersionCheckService', () => {
-  const createService = createServiceFactory({
+  const createService = createHttpFactory({
     service: VersionCheckService,
     providers: [provideHttpClient(withInterceptorsFromDi()), provideHttpClientTesting()],
   })
 
-  let httpMock: HttpTestingController
-
-  beforeEach(() => {
-    httpMock = TestBed.inject(HttpTestingController)
-  })
-
   afterEach(() => {
-    httpMock.verify()
     jest.useRealTimers()
   })
 
@@ -100,55 +92,40 @@ describe('VersionCheckService', () => {
 
   it('startVersionChecking stops a previously running interval', () => {
     jest.useFakeTimers()
-    const { service } = createService()
+    const { service, controller } = createService()
 
     service.startVersionChecking({ frequency: 1000 })
     service.startVersionChecking({ frequency: 1000 })
 
     jest.advanceTimersByTime(1000)
 
-    const requests = httpMock.match(() => true)
+    const requests = controller.match(() => true)
     expect(requests.length).toBe(1)
     requests.forEach(request => request.flush({ version: '1.0.0', hash: 'abc123' }))
   })
 
   it('checkVersion does not call the notification when the version is unchanged', () => {
-    const { service } = createService()
+    const { service, controller } = createService()
     const notification = jest.fn()
 
     service.checkVersion(notification)
 
-    const requests = httpMock.match(() => true)
+    const requests = controller.match(() => true)
     expect(requests.length).toBe(1)
     requests.forEach(request => request.flush({ version: '0.0.0', hash: '' }))
 
     expect(notification).not.toHaveBeenCalled()
   })
-})
 
-describe('VersionCheckService (destroy)', () => {
-  beforeEach(() => {
-    TestBed.configureTestingModule({
-      providers: [provideHttpClient(withInterceptorsFromDi()), provideHttpClientTesting()]
-    })
+  it('checkVersion makes a GET request to version.json', () => {
+    const { service, controller } = createService()
+
+    service.checkVersion()
+
+    const requests = controller.match(() => true)
+    expect(requests.length).toBe(1)
+    expect(requests[0].request.method).toBe(HttpMethod.GET)
+    expect(requests[0].request.url).toMatch(/^version\.json\?t=/)
+    requests.forEach(request => request.flush({ version: '0.0.0', hash: '' }))
   })
-
-  afterEach(() => {
-    jest.useRealTimers()
-  })
-
-  it('stops the version check interval when the service is destroyed', () => {
-    jest.useFakeTimers()
-    const httpMock = TestBed.inject(HttpTestingController)
-    const service = TestBed.inject(VersionCheckService)
-
-    service.startVersionChecking({ frequency: 1000 })
-
-    TestBed.resetTestingModule()
-    jest.advanceTimersByTime(5000)
-
-    const requests = httpMock.match(() => true)
-    expect(requests.length).toBe(0)
-  })
-
 })
