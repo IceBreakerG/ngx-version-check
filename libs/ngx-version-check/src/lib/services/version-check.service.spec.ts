@@ -95,11 +95,11 @@ describe('VersionCheckService', () => {
     requests.forEach(request => request.flush({ version: '1.0.0', hash: 'abc123' }))
   })
 
-  it('ngOnDestroy stops the version check interval', () => {
+  it('stops the version check interval when the service is destroyed', () => {
     jest.useFakeTimers()
     sut.startVersionChecking({ frequency: 1000 })
 
-    sut.ngOnDestroy()
+    TestBed.resetTestingModule()
     jest.advanceTimersByTime(5000)
 
     const requests = httpMock.match(() => true)

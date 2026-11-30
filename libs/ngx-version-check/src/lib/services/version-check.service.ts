@@ -1,5 +1,5 @@
 // Angular Imports
-import { computed, inject, Injectable, OnDestroy, Signal } from '@angular/core'
+import { computed, inject, Injectable, DestroyRef, Signal } from '@angular/core'
 import { HttpClient } from '@angular/common/http'
 import { interval, Subscription } from 'rxjs'
 
@@ -13,7 +13,7 @@ import { Version, VersionInfo } from '../interfaces'
 @Injectable({
   providedIn: 'root'
 })
-export class VersionCheckService implements OnDestroy {
+export class VersionCheckService {
   // Injections
   #http: HttpClient = inject(HttpClient)
 
@@ -38,6 +38,10 @@ export class VersionCheckService implements OnDestroy {
   #newVersionAvailable = false
   #timestamp = '{{POST_BUILD_ENTERS_TIMESTAMP_HERE}}'
   #versionCheckInterval: Subscription | undefined
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.stopVersionChecking())
+  }
 
   /** Will do the call and check if the hash has changed or not. */
   checkVersion(notification?: () => void): void {
@@ -68,10 +72,12 @@ export class VersionCheckService implements OnDestroy {
    * Any previously running interval is stopped first so only one check runs at a time.
    * @param config The configuration parameters for the notification function and version check frequency.
    */
-  startVersionChecking(config: Version = { frequency: 1800000 }): void {
+  startVersionChecking(config: Version = {}): void {
     this.stopVersionChecking()
 
-    this.#versionCheckInterval = interval(config.frequency).subscribe(() => {
+    const frequency = config.frequency ?? 1800000
+
+    this.#versionCheckInterval = interval(frequency).subscribe(() => {
       this.checkVersion(config.notification)
     })
   }
@@ -82,11 +88,6 @@ export class VersionCheckService implements OnDestroy {
       this.#versionCheckInterval.unsubscribe()
       this.#versionCheckInterval = undefined
     }
-  }
-
-  /** Tears down the version check interval when the service is destroyed. */
-  ngOnDestroy(): void {
-    this.stopVersionChecking()
   }
 
   //#region Private Methods
