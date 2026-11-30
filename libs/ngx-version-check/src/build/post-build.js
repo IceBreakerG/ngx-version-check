@@ -1,3 +1,4 @@
+#!/usr/bin/env node
 'use strict'
 
 /**
@@ -6,20 +7,19 @@
  *
  * Modified and Adapted By: Eric Garrison
  * Updated for the Angular Version Check Library on 3/24/2022
+ *
+ * Post-build script for ngx-version-check. After the application build it:
+ *   1. Writes version.json (date-based version + build hash) into the dist output folder.
+ *   2. Replaces the {{POST_BUILD_ENTERS_HASH_HERE}} and {{POST_BUILD_ENTERS_VERSION_HERE}}
+ *      placeholders in the main bundle so the service knows the current build.
  */
+
 const path = require('path')
-const fs = require('fs')
-const util = require('util')
+const fs = require('fs').promises
 
 console.log('Starting post build [ngx-version-check]\n')
 
-process.argv.forEach((val, index) => {
-  console.log(`${index}: ${val}`)
-})
-
 const project = process.argv[2]
-
-console.log(`\nProject: ${project}`)
 
 if (!project) {
   console.log('Project name parameter is undefined. Using the /dist folder')
@@ -28,136 +28,122 @@ if (!project) {
 const outputDirectory = project ? `../../../../dist/${project}/browser/` : `../../../../dist/`
 const basePath = path.join(__dirname, outputDirectory)
 
+console.log(`Project: ${project || '(none)'}`)
 console.log(`Base Path: ${basePath}`)
 
-// Get application version from package.json
-const versionFromFile = require(`${basePath}version.json`).version
+// RegExp to find main.js and main-es2015.js, even if it doesn't include a hash in its name (dev build)
+const mainBundleRegexp = /^main(?:-([a-zA-Z0-9]+))?\.js$/
+const main2015BundleRegexp = /^main-es2015(?:-([a-zA-Z0-9]+))?\.js$/
 
-// Promisify core API's
-const readDir = util.promisify(fs.readdir)
-const writeFile = util.promisify(fs.writeFile)
-const readFile = util.promisify(fs.readFile)
-
-console.log('\nRunning post-build tasks [ngx-version-check]')
-
-// our version.json will be in the dist folder
-const versionFilePath = `${basePath}version.json`
-
-console.log(`Version File Path: ${basePath}`)
-
-let mainHash = ''
-let mainBundleFile = ''
-let main2015BundleFile = ''
-
-// RegExp to find main.bundle.js and main-es2015.bundle.js, even if it doesn't include a hash in it's name (dev build)
-const mainBundleRegexp = /^main.?([a-zA-Z0-9]*)?.js$/
-const main2015BundleRegexp = /^main-es2015.?([a-zA-Z0-9]*)?.js$/
-
-// Update version number with the current date of the build
-// Courtesy of AwesomeInPerson
-// https://www.reddit.com/r/Angular2/comments/d2dim4/i_just_published_my_first_angular_8_library/ezuf9g5
-const now = new Date()
-const year = String(now.getFullYear())
-const month = String(now.getMonth() + 1).padStart(2, '0')
-const day = String(now.getDate()).padStart(2, '0')
-
-// Check if this is a new version from the same day
-const versionParts = versionFromFile.split('.')
-let revision = ''
-
-if (versionParts.length > 3) {
-  revision = `.${parseInt(versionParts[3]) + 1}`
+/**
+ * Reads the version from the existing version.json in the dist folder.
+ * Falls back to 0.0.0 when the file is missing or unreadable.
+ */
+async function readVersionFromFile(basePath) {
+  try {
+    const raw = await fs.readFile(path.join(basePath, 'version.json'), 'utf8')
+    const parsed = JSON.parse(raw)
+    return typeof parsed.version === 'string' ? parsed.version : '0.0.0'
+  } catch {
+    return '0.0.0'
+  }
 }
 
-let appVersion = `${year}.${month}.${day}${revision}`
+/**
+ * Computes the date-based application version from the version in the dist version.json.
+ * Courtesy of AwesomeInPerson
+ * https://www.reddit.com/r/Angular2/comments/d2dim4/i_just_published_my_first_angular_8_library/ezuf9g5
+ */
+function computeAppVersion(versionFromFile) {
+  const now = new Date()
+  const year = String(now.getFullYear())
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
 
-if (versionFromFile === appVersion) {
-  appVersion = appVersion.concat('.1')
+  // Check if this is a new version from the same day
+  const versionParts = versionFromFile.split('.')
+  let revision = ''
+
+  if (versionParts.length > 3) {
+    revision = `.${parseInt(versionParts[3], 10) + 1}`
+  }
+
+  let appVersion = `${year}.${month}.${day}${revision}`
+
+  if (versionFromFile === appVersion) {
+    appVersion = appVersion.concat('.1')
+  }
+
+  return appVersion
 }
 
-// read the dist folder files and find the one we're looking for
-readDir(`${basePath}`)
-  .then(files => {
-    mainBundleFile = files.find(f => mainBundleRegexp.test(f))
-    main2015BundleFile = files.find(f => main2015BundleRegexp.test(f))
+/** Extracts the build hash from a bundle filename, if one is present. */
+function extractHash(bundleFile, regexp) {
+  const match = bundleFile.match(regexp)
+  if (match && match.length > 1 && match[1]) {
+    return match[1]
+  }
+  return ''
+}
 
-    if (mainBundleFile) {
-      console.log('Main Bundle: ', mainBundleFile)
+async function main() {
+  console.log('\nRunning post-build tasks [ngx-version-check]')
 
-      const matchHash = mainBundleFile.match(mainBundleRegexp)
+  const versionFromFile = await readVersionFromFile(basePath)
+  const appVersion = computeAppVersion(versionFromFile)
 
-      // if it has a hash in it's name, mark it down
-      if (matchHash.length > 1 && !!matchHash[1]) {
-        mainHash = matchHash[1]
-      }
-    }
+  const files = await fs.readdir(basePath)
 
-    if (main2015BundleFile) {
-      console.log('Main 2015 Bundle: ', main2015BundleFileBundleFile)
+  // The main bundle must not match the main-es2015 bundle
+  const mainBundleFile = files.find(
+    f => mainBundleRegexp.test(f) && !main2015BundleRegexp.test(f)
+  )
+  const main2015BundleFile = files.find(f => main2015BundleRegexp.test(f))
 
-      const matchHash = main2015BundleFile.match(main2015BundleRegexp)
+  let mainHash = ''
 
-      // if it has a hash in it's name, mark it down
-      if (matchHash.length > 1 && !!matchHash[1]) {
-        mainHash = matchHash[1]
-      }
-    }
+  if (mainBundleFile) {
+    console.log('Main Bundle: ', mainBundleFile)
+    mainHash = extractHash(mainBundleFile, mainBundleRegexp)
+  }
 
-    console.log(`Writing version and hash to ${versionFilePath}`)
+  if (main2015BundleFile) {
+    console.log('Main 2015 Bundle: ', main2015BundleFile)
+    mainHash = extractHash(main2015BundleFile, main2015BundleRegexp) || mainHash
+  }
 
-    // Write current version and hash into the version.json file
-    const src = `{"version": "${appVersion}", "hash": "${mainHash}"}`
+  const versionFilePath = path.join(basePath, 'version.json')
 
-    return writeFile(versionFilePath, src)
-  })
-  .then(() => {
-    // main bundle file not found, dev build?
-    if (!mainBundleFile && !main2015BundleFile) {
-      console.log('Main bundle not found, exiting...')
-      return
-    }
+  console.log(`Writing version and hash to ${versionFilePath}`)
 
-    // Write the hash and version to the main.js file if it is present
-    if (mainBundleFile) {
-      console.log(`Replacing hash in the ${mainBundleFile}`)
+  await fs.writeFile(versionFilePath, JSON.stringify({ version: appVersion, hash: mainHash }, null, 2))
 
-      // Replace the hash and version placeholders in our main.js file so the code knows the current hash and version
-      const mainFilepath = `${basePath}${mainBundleFile}`
-
-      readFile(mainFilepath, 'utf8').then(mainFileData => {
-        console.log(`Application Version: ${appVersion}`)
-        console.log(`Application Hash: ${mainHash}`)
-
-        const replacedFile = mainFileData
-          .replace('{{POST_BUILD_ENTERS_HASH_HERE}}', mainHash)
-          .replace('{{POST_BUILD_ENTERS_VERSION_HERE}}', appVersion)
-
-        return writeFile(mainFilepath, replacedFile)
-      })
-    }
-
-    // Write the hash and version to the main-es2015.js file if it is present
-    if (main2015BundleFile) {
-      console.log(`Replacing hash in the ${main2015BundleFile}`)
-
-      // Replace the hash and version placeholders in our main.js file so the code knows the current hash and version
-      const main2015Filepath = `${basePath}${main2015BundleFile}`
-
-      readFile(main2015Filepath, 'utf8').then(mainFileData => {
-        console.log(`Application Version: ${appVersion}`)
-        console.log(`Application Hash: ${mainHash}`)
-
-        const replacedFile = mainFileData
-          .replace('{{POST_BUILD_ENTERS_HASH_HERE}}', mainHash)
-          .replace('{{POST_BUILD_ENTERS_VERSION_HERE}}', appVersion)
-
-        return writeFile(mainFilepath, replacedFile)
-      })
-    }
-
-    console.log('End post build [ngx-version-check]\n')
+  if (!mainBundleFile && !main2015BundleFile) {
+    console.log('Main bundle not found, exiting...')
     return
-  })
-  .catch(err => {
-    console.log('Error with post build:', err)
-  })
+  }
+
+  // Write the hash and version to the main bundle file(s) so the code knows the current hash and version
+  for (const bundleFile of [mainBundleFile, main2015BundleFile].filter(Boolean)) {
+    console.log(`Replacing hash in the ${bundleFile}`)
+
+    const bundlePath = path.join(basePath, bundleFile)
+    const bundleData = await fs.readFile(bundlePath, 'utf8')
+
+    console.log(`Application Version: ${appVersion}`)
+    console.log(`Application Hash: ${mainHash}`)
+
+    const replacedFile = bundleData
+      .replace(/{{POST_BUILD_ENTERS_HASH_HERE}}/g, mainHash)
+      .replace(/{{POST_BUILD_ENTERS_VERSION_HERE}}/g, appVersion)
+
+    await fs.writeFile(bundlePath, replacedFile)
+  }
+
+  console.log('End post build [ngx-version-check]\n')
+}
+
+main().catch(err => {
+  console.error('Error with post build:', err)
+  process.exitCode = 1
+})
