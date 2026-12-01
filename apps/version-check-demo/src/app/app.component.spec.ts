@@ -1,14 +1,15 @@
 import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http'
-import { provideHttpClientTesting } from '@angular/common/http/testing'
+import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing'
 import { createComponentFactory } from '@ngneat/spectator'
 import { AppComponent } from './app.component'
+import { VersionCheckService } from 'ngx-version-check'
+
+const createComponent = createComponentFactory({
+  component: AppComponent,
+  providers: [provideHttpClient(withInterceptorsFromDi()), provideHttpClientTesting()]
+})
 
 describe('AppComponent', () => {
-  const createComponent = createComponentFactory({
-    component: AppComponent,
-    providers: [provideHttpClient(withInterceptorsFromDi()), provideHttpClientTesting()]
-  })
-
   it('should create the app', () => {
     const spectator = createComponent()
 
@@ -27,5 +28,31 @@ describe('AppComponent', () => {
     spectator.detectChanges()
 
     expect(spectator.element.querySelector('.content span')?.textContent).toContain('ngx-version-check app is running!')
+  })
+})
+
+describe('AppComponent notification', () => {
+  afterEach(() => {
+    jest.useRealTimers()
+    jest.restoreAllMocks()
+  })
+
+  it('shows an alert when a new version is detected', () => {
+    jest.useFakeTimers()
+    const spectator = createComponent()
+    const alertSpy = jest.spyOn(window, 'alert').mockImplementation(() => undefined)
+
+    const service = spectator.debugElement.injector.get(VersionCheckService)
+    const svc = service as any
+    svc.currentHash = 'abc123'
+
+    // ngOnInit already started the interval; advance past the 30s frequency
+    jest.advanceTimersByTime(30000)
+
+    const requests = spectator.debugElement.injector.get(HttpTestingController).match(() => true)
+    expect(requests.length).toBe(1)
+    requests.forEach(request => request.flush({ version: '21.0.0', hash: 'def456' }))
+
+    expect(alertSpy).toHaveBeenCalledWith('New Version Available')
   })
 })

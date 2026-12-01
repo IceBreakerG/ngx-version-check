@@ -134,8 +134,9 @@ describe('VersionCheckService', () => {
     const notification = jest.fn()
     const stopSpy = jest.spyOn(service, 'stopVersionChecking')
 
-    ;(service as any).currentHash = 'abc123'
-    ;(service as any).currentVersion = '21.0.0'
+    const svc = service as any
+    svc.currentHash = 'abc123'
+    svc.currentVersion = '21.0.0'
 
     service.checkVersion(notification)
 
@@ -152,8 +153,9 @@ describe('VersionCheckService', () => {
     const notification = jest.fn()
     const stopSpy = jest.spyOn(service, 'stopVersionChecking')
 
-    ;(service as any).currentHash = 'abc123'
-    ;(service as any).currentVersion = '21.0.0'
+    const svc = service as any
+    svc.currentHash = 'abc123'
+    svc.currentVersion = '21.0.0'
 
     service.checkVersion(notification)
 
@@ -169,8 +171,9 @@ describe('VersionCheckService', () => {
     const { service, controller } = createService()
     const notification = jest.fn()
 
-    ;(service as any).currentHash = 'abc123'
-    ;(service as any).currentVersion = '21.0.0'
+    const svc = service as any
+    svc.currentHash = 'abc123'
+    svc.currentVersion = '21.0.0'
 
     service.checkVersion(notification)
 
@@ -186,7 +189,8 @@ describe('VersionCheckService', () => {
     const notification = jest.fn()
     const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => undefined)
 
-    ;(service as any).currentHash = 'abc123'
+    const svc = service as any
+    svc.currentHash = 'abc123'
 
     service.checkVersion(notification)
 
@@ -203,7 +207,8 @@ describe('VersionCheckService', () => {
   it('checkVersion does not call the notification when none is provided', () => {
     const { service, controller } = createService()
 
-    ;(service as any).currentHash = 'abc123'
+    const svc = service as any
+    svc.currentHash = 'abc123'
 
     service.checkVersion()
 
@@ -211,5 +216,89 @@ describe('VersionCheckService', () => {
     requests.forEach(request => request.flush({ version: '0.0.0', hash: 'def456' }))
 
     expect(service.newVersionAvailable()).toBe(true)
+  })
+})
+
+describe('VersionCheckService coverage gaps', () => {
+  const createService = createHttpFactory({
+    service: VersionCheckService,
+    providers: [provideHttpClient(withInterceptorsFromDi()), provideHttpClientTesting()],
+  })
+
+  afterEach(() => {
+    jest.useRealTimers()
+  })
+
+  it('exposes hash and version signals reflecting the current values', () => {
+    const { service } = createService()
+
+    const svc = service as any
+    svc.currentHash = 'abc123'
+    svc.currentVersion = '21.0.0'
+
+    expect(service.hash()).toBe('abc123')
+    expect(service.version()).toBe('21.0.0')
+  })
+
+  it('startVersionChecking uses the default frequency when none is provided', () => {
+    jest.useFakeTimers()
+    const { service, controller } = createService()
+
+    service.startVersionChecking()
+
+    jest.advanceTimersByTime(1800000)
+
+    const requests = controller.match(() => true)
+    expect(requests.length).toBe(1)
+    requests.forEach(request => request.flush({ version: '0.0.0', hash: '' }))
+  })
+
+  it('startVersionChecking fires checkVersion on the interval and notifies on hash change', () => {
+    jest.useFakeTimers()
+    const { service, controller } = createService()
+    const notification = jest.fn()
+
+    const svc = service as any
+    svc.currentHash = 'abc123'
+
+    service.startVersionChecking({ frequency: 1000, notification })
+
+    jest.advanceTimersByTime(1000)
+
+    const requests = controller.match(() => true)
+    expect(requests.length).toBe(1)
+    requests.forEach(request => request.flush({ version: '21.0.0', hash: 'def456' }))
+
+    expect(notification).toHaveBeenCalledTimes(1)
+    expect(service.newVersionAvailable()).toBe(true)
+  })
+
+  it('checkVersion handles a response with missing hash and version fields', () => {
+    const { service, controller } = createService()
+    const notification = jest.fn()
+
+    const svc = service as any
+    svc.currentHash = 'abc123'
+    svc.currentVersion = '21.0.0'
+
+    service.checkVersion(notification)
+
+    const requests = controller.match(() => true)
+    requests.forEach(request => request.flush({}))
+
+    expect(notification).not.toHaveBeenCalled()
+    expect(service.newVersionAvailable()).toBe(false)
+  })
+
+  it('stopVersionChecking unsubscribes the interval so no further requests fire', () => {
+    jest.useFakeTimers()
+    const { service, controller } = createService()
+
+    service.startVersionChecking({ frequency: 1000 })
+    service.stopVersionChecking()
+
+    jest.advanceTimersByTime(5000)
+
+    expect(controller.match(() => true).length).toBe(0)
   })
 })
