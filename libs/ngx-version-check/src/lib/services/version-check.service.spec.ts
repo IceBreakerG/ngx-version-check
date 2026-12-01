@@ -134,8 +134,9 @@ describe('VersionCheckService', () => {
     const notification = jest.fn()
     const stopSpy = jest.spyOn(service, 'stopVersionChecking')
 
-    ;(service as any).currentHash = 'abc123'
-    ;(service as any).currentVersion = '21.0.0'
+    const svc = service as any
+    svc.currentHash = 'abc123'
+    svc.currentVersion = '21.0.0'
 
     service.checkVersion(notification)
 
@@ -152,8 +153,9 @@ describe('VersionCheckService', () => {
     const notification = jest.fn()
     const stopSpy = jest.spyOn(service, 'stopVersionChecking')
 
-    ;(service as any).currentHash = 'abc123'
-    ;(service as any).currentVersion = '21.0.0'
+    const svc = service as any
+    svc.currentHash = 'abc123'
+    svc.currentVersion = '21.0.0'
 
     service.checkVersion(notification)
 
@@ -169,8 +171,9 @@ describe('VersionCheckService', () => {
     const { service, controller } = createService()
     const notification = jest.fn()
 
-    ;(service as any).currentHash = 'abc123'
-    ;(service as any).currentVersion = '21.0.0'
+    const svc = service as any
+    svc.currentHash = 'abc123'
+    svc.currentVersion = '21.0.0'
 
     service.checkVersion(notification)
 
@@ -186,7 +189,8 @@ describe('VersionCheckService', () => {
     const notification = jest.fn()
     const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => undefined)
 
-    ;(service as any).currentHash = 'abc123'
+    const svc = service as any
+    svc.currentHash = 'abc123'
 
     service.checkVersion(notification)
 
@@ -203,7 +207,8 @@ describe('VersionCheckService', () => {
   it('checkVersion does not call the notification when none is provided', () => {
     const { service, controller } = createService()
 
-    ;(service as any).currentHash = 'abc123'
+    const svc = service as any
+    svc.currentHash = 'abc123'
 
     service.checkVersion()
 
@@ -227,8 +232,9 @@ describe('VersionCheckService coverage gaps', () => {
   it('exposes hash and version signals reflecting the current values', () => {
     const { service } = createService()
 
-    ;(service as any).currentHash = 'abc123'
-    ;(service as any).currentVersion = '21.0.0'
+    const svc = service as any
+    svc.currentHash = 'abc123'
+    svc.currentVersion = '21.0.0'
 
     expect(service.hash()).toBe('abc123')
     expect(service.version()).toBe('21.0.0')
@@ -252,7 +258,8 @@ describe('VersionCheckService coverage gaps', () => {
     const { service, controller } = createService()
     const notification = jest.fn()
 
-    ;(service as any).currentHash = 'abc123'
+    const svc = service as any
+    svc.currentHash = 'abc123'
 
     service.startVersionChecking({ frequency: 1000, notification })
 
@@ -270,8 +277,9 @@ describe('VersionCheckService coverage gaps', () => {
     const { service, controller } = createService()
     const notification = jest.fn()
 
-    ;(service as any).currentHash = 'abc123'
-    ;(service as any).currentVersion = '21.0.0'
+    const svc = service as any
+    svc.currentHash = 'abc123'
+    svc.currentVersion = '21.0.0'
 
     service.checkVersion(notification)
 

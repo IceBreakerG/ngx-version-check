@@ -49,7 +49,8 @@ describe('AppComponent notification', () => {
     const alertSpy = jest.spyOn(window, 'alert').mockImplementation(() => undefined)
 
     const service = spectator.debugElement.injector.get(VersionCheckService)
-    ;(service as any).currentHash = 'abc123'
+    const svc = service as any
+    svc.currentHash = 'abc123'
 
     // ngOnInit already started the interval; advance past the 30s frequency
     jest.advanceTimersByTime(30000)
