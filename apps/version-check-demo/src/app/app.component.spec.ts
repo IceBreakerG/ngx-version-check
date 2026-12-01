@@ -1,16 +1,15 @@
 import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http'
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing'
-import { TestBed } from '@angular/core/testing'
 import { createComponentFactory } from '@ngneat/spectator'
 import { AppComponent } from './app.component'
 import { VersionCheckService } from 'ngx-version-check'
 
-describe('AppComponent', () => {
-  const createComponent = createComponentFactory({
-    component: AppComponent,
-    providers: [provideHttpClient(withInterceptorsFromDi()), provideHttpClientTesting()]
-  })
+const createComponent = createComponentFactory({
+  component: AppComponent,
+  providers: [provideHttpClient(withInterceptorsFromDi()), provideHttpClientTesting()]
+})
 
+describe('AppComponent', () => {
   it('should create the app', () => {
     const spectator = createComponent()
 
@@ -33,11 +32,6 @@ describe('AppComponent', () => {
 })
 
 describe('AppComponent notification', () => {
-  const createComponent = createComponentFactory({
-    component: AppComponent,
-    providers: [provideHttpClient(withInterceptorsFromDi()), provideHttpClientTesting()]
-  })
-
   afterEach(() => {
     jest.useRealTimers()
     jest.restoreAllMocks()
@@ -55,7 +49,7 @@ describe('AppComponent notification', () => {
     // ngOnInit already started the interval; advance past the 30s frequency
     jest.advanceTimersByTime(30000)
 
-    const requests = TestBed.inject(HttpTestingController).match(() => true)
+    const requests = spectator.debugElement.injector.get(HttpTestingController).match(() => true)
     expect(requests.length).toBe(1)
     requests.forEach(request => request.flush({ version: '21.0.0', hash: 'def456' }))
 
