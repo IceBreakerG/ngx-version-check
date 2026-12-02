@@ -21,6 +21,9 @@ export class VersionCheckService {
 
   // Service Properties
 
+  /** The build date (YYYY.MM.DD) of the current application build */
+  buildDate: Signal<string> = computed(() => this.currentBuildDate)
+
   /** The build hash of the current application build */
   hash: Signal<string> = computed(() => this.currentHash)
 
@@ -31,7 +34,8 @@ export class VersionCheckService {
   version: Signal<string> = computed(() => this.currentVersion)
 
   // Private Properties
-  // The values of currentHash and currentVersion will be replaced by the post-build.js script
+  // The values of currentBuildDate, currentHash and currentVersion will be replaced by the post-build.js script
+  private currentBuildDate = '{{POST_BUILD_ENTERS_BUILD_DATE_HERE}}'
   private currentHash = '{{POST_BUILD_ENTERS_HASH_HERE}}'
   private currentVersion = '{{POST_BUILD_ENTERS_VERSION_HERE}}'
   private newVersionAvailableFlag = false

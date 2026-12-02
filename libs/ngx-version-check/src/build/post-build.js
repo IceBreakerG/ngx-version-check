@@ -10,8 +10,8 @@
  *
  * Post-build script for ngx-version-check. After the application build it:
  *   1. Writes version.json (package version + build hash + build date) into the dist output folder.
- *   2. Replaces the {{POST_BUILD_ENTERS_HASH_HERE}} and {{POST_BUILD_ENTERS_VERSION_HERE}}
- *      placeholders in the main bundle so the service knows the current build.
+ *   2. Replaces the {{POST_BUILD_ENTERS_HASH_HERE}}, {{POST_BUILD_ENTERS_VERSION_HERE}} and
+ *      {{POST_BUILD_ENTERS_BUILD_DATE_HERE}} placeholders in the main bundle so the service knows the current build.
  *
  * Versioning: the stamped version is the semver from the library package.json
  * (libs/ngx-version-check/package.json), not the workspace root package.json.
@@ -181,6 +181,7 @@ async function postBuild({ basePath, packageJsonPath, now = new Date() }) {
     const replacedFile = bundleData
       .replace(/{{POST_BUILD_ENTERS_HASH_HERE}}/g, mainHash)
       .replace(/{{POST_BUILD_ENTERS_VERSION_HERE}}/g, appVersion)
+      .replace(/{{POST_BUILD_ENTERS_BUILD_DATE_HERE}}/g, buildDate)
 
     await fs.writeFile(bundlePath, replacedFile)
   }

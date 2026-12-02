@@ -235,9 +235,11 @@ describe('VersionCheckService coverage gaps', () => {
     const svc = service as any
     svc.currentHash = 'abc123'
     svc.currentVersion = '21.0.0'
+    svc.currentBuildDate = '2026.12.01'
 
     expect(service.hash()).toBe('abc123')
     expect(service.version()).toBe('21.0.0')
+    expect(service.buildDate()).toBe('2026.12.01')
   })
 
   it('startVersionChecking uses the default frequency when none is provided', () => {

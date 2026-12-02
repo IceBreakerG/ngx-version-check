@@ -10,6 +10,11 @@ const createComponent = createComponentFactory({
 })
 
 describe('AppComponent', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    document.documentElement.classList.remove('dark')
+  })
+
   it('should create the app', () => {
     const spectator = createComponent()
 
@@ -22,12 +27,33 @@ describe('AppComponent', () => {
     expect(spectator.component.title).toEqual('ngx-version-check')
   })
 
-  it('should render title', () => {
+  it('should render title and version details', () => {
     const spectator = createComponent()
 
     spectator.detectChanges()
 
-    expect(spectator.element.querySelector('.content span')?.textContent).toContain('ngx-version-check app is running!')
+    expect(spectator.element.querySelector('h1')?.textContent).toContain('ngx-version-check')
+    expect(spectator.element.querySelector('.meta')?.textContent).toContain('Version')
+    expect(spectator.element.querySelector('.meta')?.textContent).toContain('Hash')
+    expect(spectator.element.querySelector('.meta')?.textContent).toContain('Build date')
+  })
+
+  it('toggles dark mode and persists the preference', () => {
+    const spectator = createComponent()
+    spectator.detectChanges()
+
+    const button = spectator.element.querySelector('.toggle') as HTMLButtonElement
+    expect(document.documentElement.classList.contains('dark')).toBe(false)
+
+    button.click()
+
+    expect(document.documentElement.classList.contains('dark')).toBe(true)
+    expect(localStorage.getItem('ngx-version-check-dark-mode')).toBe('true')
+
+    button.click()
+
+    expect(document.documentElement.classList.contains('dark')).toBe(false)
+    expect(localStorage.getItem('ngx-version-check-dark-mode')).toBe('false')
   })
 })
 
