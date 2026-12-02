@@ -84,7 +84,7 @@ Replace `<your-project-name>` with your application's project name (the outputPa
 
 ## Versioning
 
-The stamped version is the semver from this package's `package.json`. If it is `0.0.0` (unreleased), the post-build script falls back to a date-based scheme (`YYYY.MM.DD`, optionally with a same-day revision counter). `version.json` also gains an informational `buildDate` field. See the repository README for full details and breaking changes.
+The stamped version is the semver from the application's `package.json` (the project root where the build runs). If it is `0.0.0` (unreleased), the post-build script falls back to a date-based scheme (`YYYY.MM.DD`, optionally with a same-day revision counter). `version.json` also gains an informational `buildDate` field. See the repository README for full details and breaking changes.
 
 ## License
 

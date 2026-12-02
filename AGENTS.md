@@ -32,8 +32,8 @@ Nx workspace with an Angular library and a demo app:
 
 ## Versioning
 
-- `version.json` is stamped by the post-build script on every build: `version` (semver from the library package.json), `hash` (main bundle hash), `buildDate` (`YYYY.MM.DD`, informational, never compared).
-- Unreleased fallback: library package.json at `0.0.0` -> date-based version string.
+- `version.json` is stamped by the post-build script on every build: `version` (semver from the application package.json), `hash` (main bundle hash), `buildDate` (`YYYY.MM.DD`, informational, never compared).
+- Unreleased fallback: application package.json at `0.0.0` -> date-based version string.
 
 ## Optional: private vault
 
