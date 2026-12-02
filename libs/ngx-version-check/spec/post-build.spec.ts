@@ -33,7 +33,7 @@ function makeFixture({ libraryVersion, versionFromFile, bundleFileName = 'main-a
   if (bundleFileName) {
     fs.writeFileSync(
       path.join(basePath, bundleFileName),
-      'const v = "{{POST_BUILD_ENTERS_VERSION_HERE}}";\nconst h = "{{POST_BUILD_ENTERS_HASH_HERE}}";\n'
+      'const v = "{{POST_BUILD_ENTERS_VERSION_HERE}}";\nconst h = "{{POST_BUILD_ENTERS_HASH_HERE}}";\nconst d = "{{POST_BUILD_ENTERS_BUILD_DATE_HERE}}";\n'
     )
   }
   return { dir, libPackageJson, basePath }
@@ -141,6 +141,8 @@ describe('post-build', () => {
       expect(bundle).toContain('"abc123"')
       expect(bundle).not.toContain('{{POST_BUILD_ENTERS_VERSION_HERE}}')
       expect(bundle).not.toContain('{{POST_BUILD_ENTERS_HASH_HERE}}')
+      expect(bundle).not.toContain('{{POST_BUILD_ENTERS_BUILD_DATE_HERE}}')
+      expect(bundle).toContain('"2026.11.29"')
     })
 
     it('falls back to the date-based scheme when the library is unreleased', async () => {

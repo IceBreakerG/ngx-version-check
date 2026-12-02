@@ -13,6 +13,7 @@ export class AppComponent implements OnInit {
   #versionCheckService = inject(VersionCheckService)
 
   // Service Properties
+  buildDate: Signal<string> = this.#versionCheckService.buildDate
   hash: Signal<string> = this.#versionCheckService.hash
   title = 'ngx-version-check'
   version: Signal<string> = this.#versionCheckService.version
