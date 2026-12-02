@@ -13,18 +13,20 @@
  *   2. Replaces the {{POST_BUILD_ENTERS_HASH_HERE}}, {{POST_BUILD_ENTERS_VERSION_HERE}} and
  *      {{POST_BUILD_ENTERS_BUILD_DATE_HERE}} placeholders in the main bundle so the service knows the current build.
  *
- * Versioning: the stamped version is the semver from the library package.json
- * (libs/ngx-version-check/package.json), not the workspace root package.json.
- * When the library package.json version is the default 0.0.0 (unreleased), the
- * script falls back to the date-based scheme (YYYY.MM.DD, optionally with the
- * same-day revision counter). The build date is always written alongside the
- * version as an informational buildDate field (YYYY.MM.DD).
+ * Versioning: the stamped version is the semver from the application's
+ * package.json (the project root where the build runs). When the application
+ * package.json version is the default 0.0.0 (unreleased), the script falls
+ * back to the date-based scheme (YYYY.MM.DD, optionally with the same-day
+ * revision counter). The build date is always written alongside the version
+ * as an informational buildDate field (YYYY.MM.DD).
  */
 
 const path = require('path')
 const fs = require('fs').promises
 
-const DEFAULT_LIBRARY_PACKAGE_JSON = path.join(__dirname, '..', '..', 'package.json')
+// The application's package.json is the one at the project root where the build runs
+// (npm scripts run from the package root).
+const DEFAULT_APP_PACKAGE_JSON = path.join(process.cwd(), 'package.json')
 
 // RegExp to find main.js and main-es2015.js, even if it doesn't include a hash in its name (dev build)
 const mainBundleRegexp = /^main(?:-([a-zA-Z0-9]+))?\.js$/
@@ -45,16 +47,16 @@ async function readVersionFromJson(filePath) {
 }
 
 /**
- * Reads the version from the library package.json.
+ * Reads the version from the application's package.json.
  * Falls back to 0.0.0 when the file is missing or unreadable.
  */
-async function readLibraryVersion(packageJsonPath = DEFAULT_LIBRARY_PACKAGE_JSON) {
+async function readAppVersion(packageJsonPath = DEFAULT_APP_PACKAGE_JSON) {
   return readVersionFromJson(packageJsonPath)
 }
 
 /**
  * Returns true when the given version is the default, unreleased 0.0.0
- * (or missing/empty). Leaving the library package.json at 0.0.0 disables
+ * (or missing/empty). Leaving the application package.json at 0.0.0 disables
  * semver stamping entirely and forces the date-based fallback.
  */
 function isUnreleasedVersion(version) {
@@ -71,7 +73,7 @@ function formatBuildDate(now = new Date()) {
 
 /**
  * Computes the date-based application version from the version in the dist version.json.
- * Used only as a fallback when the library package.json is unreleased (0.0.0).
+ * Used only as a fallback when the application package.json is unreleased (0.0.0).
  * Courtesy of AwesomeInPerson
  * https://www.reddit.com/r/Angular2/comments/d2dim4/i_just_published_my_first_angular_8_library/ezuf9g5
  */
@@ -99,13 +101,13 @@ function computeDateBasedVersion(versionFromFile, now = new Date()) {
 
 /**
  * Resolves the version to stamp into version.json and the bundle placeholders.
- * Semver from the library package.json when released; date-based fallback when unreleased.
+ * Semver from the application package.json when released; date-based fallback when unreleased.
  */
-async function resolveAppVersion({ packageJsonPath = DEFAULT_LIBRARY_PACKAGE_JSON, versionFromFile, now = new Date() }) {
-  const libraryVersion = await readLibraryVersion(packageJsonPath)
+async function resolveAppVersion({ packageJsonPath = DEFAULT_APP_PACKAGE_JSON, versionFromFile, now = new Date() }) {
+  const appVersion = await readAppVersion(packageJsonPath)
 
-  if (!isUnreleasedVersion(libraryVersion)) {
-    return libraryVersion
+  if (!isUnreleasedVersion(appVersion)) {
+    return appVersion
   }
 
   return computeDateBasedVersion(versionFromFile, now)
@@ -220,7 +222,7 @@ if (require.main === module) {
 
 module.exports = {
   main,
-  readLibraryVersion,
+  readAppVersion,
   isUnreleasedVersion,
   formatBuildDate,
   computeDateBasedVersion,

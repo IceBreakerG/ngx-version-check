@@ -4,7 +4,7 @@ import * as path from 'path'
 
 const {
   main,
-  readLibraryVersion,
+  readAppVersion,
   isUnreleasedVersion,
   formatBuildDate,
   computeDateBasedVersion,
@@ -16,14 +16,14 @@ const {
 
 const NOW = new Date(2026, 10, 29) // 2026-11-29
 
-function makeFixture({ libraryVersion, versionFromFile, bundleFileName = 'main-abc123.js' }: {
-  libraryVersion: string
+function makeFixture({ appVersion, versionFromFile, bundleFileName = 'main-abc123.js' }: {
+  appVersion: string
   versionFromFile: string
   bundleFileName?: string | null
 }) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'post-build-'))
-  const libPackageJson = path.join(dir, 'library-package.json')
-  fs.writeFileSync(libPackageJson, JSON.stringify({ name: 'ngx-version-check', version: libraryVersion }))
+  const appPackageJson = path.join(dir, 'app-package.json')
+  fs.writeFileSync(appPackageJson, JSON.stringify({ name: 'my-app', version: appVersion }))
   const basePath = path.join(dir, 'dist')
   fs.mkdirSync(basePath)
   fs.writeFileSync(
@@ -36,7 +36,7 @@ function makeFixture({ libraryVersion, versionFromFile, bundleFileName = 'main-a
       'const v = "{{POST_BUILD_ENTERS_VERSION_HERE}}";\nconst h = "{{POST_BUILD_ENTERS_HASH_HERE}}";\nconst d = "{{POST_BUILD_ENTERS_BUILD_DATE_HERE}}";\n'
     )
   }
-  return { dir, libPackageJson, basePath }
+  return { dir, appPackageJson, basePath }
 }
 
 describe('post-build', () => {
@@ -94,32 +94,32 @@ describe('post-build', () => {
     })
   })
 
-  describe('readLibraryVersion', () => {
-    it('reads the version from the library package.json', async () => {
-      const fixture = track(makeFixture({ libraryVersion: '21.0.0', versionFromFile: '0.0.0' }))
-      await expect(readLibraryVersion(fixture.libPackageJson)).resolves.toBe('21.0.0')
+  describe('readAppVersion', () => {
+    it('reads the version from the application package.json', async () => {
+      const fixture = track(makeFixture({ appVersion: '21.0.0', versionFromFile: '0.0.0' }))
+      await expect(readAppVersion(fixture.appPackageJson)).resolves.toBe('21.0.0')
     })
 
     it('falls back to 0.0.0 when the file is missing', async () => {
-      await expect(readLibraryVersion('/does/not/exist.json')).resolves.toBe('0.0.0')
+      await expect(readAppVersion('/does/not/exist.json')).resolves.toBe('0.0.0')
     })
   })
 
   describe('resolveAppVersion', () => {
-    it('stamps the library package.json semver when released', async () => {
-      const fixture = track(makeFixture({ libraryVersion: '21.0.0', versionFromFile: '2026.11.28' }))
+    it('stamps the application package.json semver when released', async () => {
+      const fixture = track(makeFixture({ appVersion: '21.0.0', versionFromFile: '2026.11.28' }))
       const version = await resolveAppVersion({
-        packageJsonPath: fixture.libPackageJson,
+        packageJsonPath: fixture.appPackageJson,
         versionFromFile: '2026.11.28',
         now: NOW,
       })
       expect(version).toBe('21.0.0')
     })
 
-    it('falls back to the date-based scheme when the library is unreleased', async () => {
-      const fixture = track(makeFixture({ libraryVersion: '0.0.0', versionFromFile: '2026.11.29' }))
+    it('falls back to the date-based scheme when the application is unreleased', async () => {
+      const fixture = track(makeFixture({ appVersion: '0.0.0', versionFromFile: '2026.11.29' }))
       const version = await resolveAppVersion({
-        packageJsonPath: fixture.libPackageJson,
+        packageJsonPath: fixture.appPackageJson,
         versionFromFile: '2026.11.29',
         now: NOW,
       })
@@ -129,9 +129,9 @@ describe('post-build', () => {
 
   describe('postBuild', () => {
     it('writes version.json with semver, hash and buildDate, and stamps the bundle', async () => {
-      const fixture = track(makeFixture({ libraryVersion: '21.0.0', versionFromFile: '0.0.0' }))
+      const fixture = track(makeFixture({ appVersion: '21.0.0', versionFromFile: '0.0.0' }))
 
-      await postBuild({ basePath: fixture.basePath, packageJsonPath: fixture.libPackageJson, now: NOW })
+      await postBuild({ basePath: fixture.basePath, packageJsonPath: fixture.appPackageJson, now: NOW })
 
       const written = JSON.parse(fs.readFileSync(path.join(fixture.basePath, 'version.json'), 'utf8'))
       expect(written).toEqual({ version: '21.0.0', hash: 'abc123', buildDate: '2026.11.29' })
@@ -145,10 +145,10 @@ describe('post-build', () => {
       expect(bundle).toContain('"2026.11.29"')
     })
 
-    it('falls back to the date-based scheme when the library is unreleased', async () => {
-      const fixture = track(makeFixture({ libraryVersion: '0.0.0', versionFromFile: '2026.11.29' }))
+    it('falls back to the date-based scheme when the application is unreleased', async () => {
+      const fixture = track(makeFixture({ appVersion: '0.0.0', versionFromFile: '2026.11.29' }))
 
-      await postBuild({ basePath: fixture.basePath, packageJsonPath: fixture.libPackageJson, now: NOW })
+      await postBuild({ basePath: fixture.basePath, packageJsonPath: fixture.appPackageJson, now: NOW })
 
       const written = JSON.parse(fs.readFileSync(path.join(fixture.basePath, 'version.json'), 'utf8'))
       expect(written.version).toBe('2026.11.29.1')
@@ -160,9 +160,9 @@ describe('post-build', () => {
     })
 
     it('writes empty hash and still stamps the bundle when the bundle name has no hash', async () => {
-      const fixture = track(makeFixture({ libraryVersion: '21.0.0', versionFromFile: '0.0.0', bundleFileName: 'main.js' }))
+      const fixture = track(makeFixture({ appVersion: '21.0.0', versionFromFile: '0.0.0', bundleFileName: 'main.js' }))
 
-      await postBuild({ basePath: fixture.basePath, packageJsonPath: fixture.libPackageJson, now: NOW })
+      await postBuild({ basePath: fixture.basePath, packageJsonPath: fixture.appPackageJson, now: NOW })
 
       const written = JSON.parse(fs.readFileSync(path.join(fixture.basePath, 'version.json'), 'utf8'))
       expect(written.hash).toBe('')
@@ -171,9 +171,9 @@ describe('post-build', () => {
     })
 
     it('extracts the hash from the es2015 bundle when present', async () => {
-      const fixture = track(makeFixture({ libraryVersion: '21.0.0', versionFromFile: '0.0.0', bundleFileName: 'main-es2015-def456.js' }))
+      const fixture = track(makeFixture({ appVersion: '21.0.0', versionFromFile: '0.0.0', bundleFileName: 'main-es2015-def456.js' }))
 
-      await postBuild({ basePath: fixture.basePath, packageJsonPath: fixture.libPackageJson, now: NOW })
+      await postBuild({ basePath: fixture.basePath, packageJsonPath: fixture.appPackageJson, now: NOW })
 
       const written = JSON.parse(fs.readFileSync(path.join(fixture.basePath, 'version.json'), 'utf8'))
       expect(written.hash).toBe('def456')
@@ -182,9 +182,9 @@ describe('post-build', () => {
     })
 
     it('writes version.json and exits early when no bundle is found', async () => {
-      const fixture = track(makeFixture({ libraryVersion: '21.0.0', versionFromFile: '0.0.0', bundleFileName: null }))
+      const fixture = track(makeFixture({ appVersion: '21.0.0', versionFromFile: '0.0.0', bundleFileName: null }))
 
-      await postBuild({ basePath: fixture.basePath, packageJsonPath: fixture.libPackageJson, now: NOW })
+      await postBuild({ basePath: fixture.basePath, packageJsonPath: fixture.appPackageJson, now: NOW })
 
       const written = JSON.parse(fs.readFileSync(path.join(fixture.basePath, 'version.json'), 'utf8'))
       expect(written).toEqual({ version: '21.0.0', hash: '', buildDate: '2026.11.29' })
@@ -193,7 +193,7 @@ describe('post-build', () => {
 
   describe('main', () => {
     it('runs postBuild against the given basePath', async () => {
-      const fixture = track(makeFixture({ libraryVersion: '21.0.0', versionFromFile: '0.0.0' }))
+      const fixture = track(makeFixture({ appVersion: '21.0.0', versionFromFile: '0.0.0' }))
 
       await main(fixture.basePath)
 
@@ -219,22 +219,22 @@ describe('post-build coverage gaps', () => {
     return fixture
   }
 
-  it('readLibraryVersion falls back to 0.0.0 when the file contains invalid JSON', async () => {
+  it('readAppVersion falls back to 0.0.0 when the file contains invalid JSON', async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'post-build-'))
     fixtures.push(dir)
     const bad = path.join(dir, 'bad.json')
     fs.writeFileSync(bad, 'not json')
 
-    await expect(readLibraryVersion(bad)).resolves.toBe('0.0.0')
+    await expect(readAppVersion(bad)).resolves.toBe('0.0.0')
   })
 
-  it('readLibraryVersion falls back to 0.0.0 when the version is not a string', async () => {
+  it('readAppVersion falls back to 0.0.0 when the version is not a string', async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'post-build-'))
     fixtures.push(dir)
     const bad = path.join(dir, 'bad.json')
     fs.writeFileSync(bad, JSON.stringify({ version: 21 }))
 
-    await expect(readLibraryVersion(bad)).resolves.toBe('0.0.0')
+    await expect(readAppVersion(bad)).resolves.toBe('0.0.0')
   })
 
   it('readVersionFromFile falls back to 0.0.0 when version.json is missing', async () => {
@@ -253,20 +253,20 @@ describe('post-build coverage gaps', () => {
   })
 
   it('postBuild prefers the es2015 bundle hash when it has one', async () => {
-    const fixture = track(makeFixture({ libraryVersion: '21.0.0', versionFromFile: '0.0.0', bundleFileName: 'main-abc123.js' }))
+    const fixture = track(makeFixture({ appVersion: '21.0.0', versionFromFile: '0.0.0', bundleFileName: 'main-abc123.js' }))
     fs.writeFileSync(path.join(fixture.basePath, 'main-es2015-def456.js'), 'const h = "{{POST_BUILD_ENTERS_HASH_HERE}}";\n')
 
-    await postBuild({ basePath: fixture.basePath, packageJsonPath: fixture.libPackageJson, now: NOW })
+    await postBuild({ basePath: fixture.basePath, packageJsonPath: fixture.appPackageJson, now: NOW })
 
     const written = JSON.parse(fs.readFileSync(path.join(fixture.basePath, 'version.json'), 'utf8'))
     expect(written.hash).toBe('def456')
   })
 
   it('postBuild falls back to the main bundle hash when the es2015 bundle has none', async () => {
-    const fixture = track(makeFixture({ libraryVersion: '21.0.0', versionFromFile: '0.0.0', bundleFileName: 'main-abc123.js' }))
+    const fixture = track(makeFixture({ appVersion: '21.0.0', versionFromFile: '0.0.0', bundleFileName: 'main-abc123.js' }))
     fs.writeFileSync(path.join(fixture.basePath, 'main-es2015.js'), 'const h = "{{POST_BUILD_ENTERS_HASH_HERE}}";\n')
 
-    await postBuild({ basePath: fixture.basePath, packageJsonPath: fixture.libPackageJson, now: NOW })
+    await postBuild({ basePath: fixture.basePath, packageJsonPath: fixture.appPackageJson, now: NOW })
 
     const written = JSON.parse(fs.readFileSync(path.join(fixture.basePath, 'version.json'), 'utf8'))
     expect(written.hash).toBe('abc123')
