@@ -16,7 +16,20 @@ npm install ngx-version-check
 
 ## Usage
 
-Add the library's assets folder to your assets array (e.g. in `angular.json`):
+### 1. Provide HttpClient
+
+The service injects `HttpClient`, so your application must provide it (standalone apps):
+
+```ts
+import { ApplicationConfig } from '@angular/core'
+import { provideHttpClient } from '@angular/common/http'
+
+export const appConfig: ApplicationConfig = {
+  providers: [provideHttpClient()]
+}
+```
+
+### 2. Add the library's assets folder to your assets array (e.g. in `angular.json`):
 
 ```json
 "assets": [
@@ -29,6 +42,8 @@ Add the library's assets folder to your assets array (e.g. in `angular.json`):
   }
 ]
 ```
+
+### 3. Start the service
 
 Inject the service and start it from your component (standalone, zoneless):
 
@@ -90,7 +105,7 @@ If the library package.json version is the default `0.0.0` (unreleased), the pos
 
 ## Build Requirements
 
-The library's assets folder contains a `version.json` file which the service reads. After your app builds, a post-build script must run so the correct values are available. In your main `package.json`, add a script prefixed with `post` that triggers the library's post-build script, followed by the outputPath directory set in your `angular.json` (behind `dist`):
+The library's assets folder contains a `version.json` file which the service reads. After your app builds, a post-build script must run so the correct values are available. In your main `package.json`, add a script prefixed with `post` that triggers the library's post-build script, followed by the name of your project (the outputPath directory set in your `angular.json`, behind `dist`):
 
 ```json
 {
@@ -103,7 +118,7 @@ The library's assets folder contains a `version.json` file which the service rea
 
 Notes:
 
-- The outputPath directory parameter is optional. If omitted, the base `dist` folder is used.
+- The project name parameter is optional. If omitted, the base `dist` folder is used.
 - The post-build script name should match your build script (e.g. `buildmyproject` -> `postbuildmyproject`).
 
 ## Current Limitations

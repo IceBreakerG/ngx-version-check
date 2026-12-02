@@ -10,6 +10,21 @@ npm install ngx-version-check
 
 ## Usage
 
+### 1. Provide HttpClient
+
+The service injects `HttpClient`, so your application must provide it (standalone apps):
+
+```ts
+import { ApplicationConfig } from '@angular/core'
+import { provideHttpClient } from '@angular/common/http'
+
+export const appConfig: ApplicationConfig = {
+  providers: [provideHttpClient()]
+}
+```
+
+### 2. Add the library's assets folder
+
 Add the library's assets folder to your assets array (e.g. in `angular.json`):
 
 ```json
@@ -21,6 +36,8 @@ Add the library's assets folder to your assets array (e.g. in `angular.json`):
   }
 ]
 ```
+
+### 3. Start the service
 
 Inject the service and start it from your component:
 
@@ -52,7 +69,7 @@ ngOnInit() {
 
 ## Build Requirements
 
-After your app builds, run the library's post-build script so `version.json` is stamped and the `{{POST_BUILD_ENTERS_*}}` placeholders in the main bundle are replaced:
+After your app builds, run the library's post-build script so `version.json` is stamped and the `{{POST_BUILD_ENTERS_*}}` placeholders in the main bundle are replaced. In your main `package.json`, add a script prefixed with `post` that triggers the library's post-build script, followed by the name of your project (the outputPath directory set in your `angular.json`, behind `dist`):
 
 ```json
 {
@@ -63,7 +80,7 @@ After your app builds, run the library's post-build script so `version.json` is 
 }
 ```
 
-The outputPath parameter is optional (defaults to the base `dist` folder).
+The project name parameter is optional — if omitted, the base `dist` folder is used. The post-build script name should match your build script (e.g. `buildmyproject` -> `postbuildmyproject`).
 
 ## Versioning
 
