@@ -88,6 +88,20 @@
     0 24px 60px -20px rgba(0, 0, 0, 0.7);
 }
 
+.hero-image {
+  display: block;
+  width: 100%;
+  max-width: 340px;
+  height: auto;
+  margin: 0 auto 1.25rem;
+  border-radius: 16px;
+  box-shadow: 0 12px 32px -12px rgba(31, 41, 55, 0.35);
+}
+
+:host-context(.dark) .hero-image {
+  box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.6);
+}
+
 .badge {
   display: inline-flex;
   align-items: center;
