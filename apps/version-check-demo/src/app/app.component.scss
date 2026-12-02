@@ -1,0 +1,160 @@
+:host {
+  display: block;
+  min-height: 100vh;
+}
+
+.page {
+  position: relative;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1rem;
+  background: #fafafa;
+  color: #1a1a1a;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  transition: background 0.3s ease, color 0.3s ease;
+}
+
+:host-context(.dark) .page,
+.dark .page {
+  background: #0f1115;
+  color: #e8e8ea;
+}
+
+.card {
+  width: 100%;
+  max-width: 420px;
+  text-align: center;
+  padding: 2.5rem 2rem;
+  border-radius: 16px;
+  background: #ffffff;
+  border: 1px solid #e5e5e5;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.06);
+  transition: background 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.dark .card {
+  background: #171a21;
+  border-color: #262b36;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
+}
+
+.eyebrow {
+  margin: 0 0 0.5rem;
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #6b7280;
+}
+
+.dark .eyebrow {
+  color: #9aa3b2;
+}
+
+h1 {
+  margin: 0 0 0.75rem;
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.tagline {
+  margin: 0 0 1.75rem;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: #4b5563;
+}
+
+.dark .tagline {
+  color: #b6bcc8;
+}
+
+.tagline code {
+  font-family: SFMono-Regular, Consolas, Menlo, monospace;
+  font-size: 0.85em;
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+  background: #f0f0f2;
+}
+
+.dark .tagline code {
+  background: #232833;
+}
+
+.meta {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.75rem;
+  margin: 0 0 1.5rem;
+  padding: 1rem 0;
+  border-top: 1px solid #ececec;
+  border-bottom: 1px solid #ececec;
+}
+
+.dark .meta {
+  border-color: #262b36;
+}
+
+.meta div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.meta dt {
+  font-size: 0.65rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #6b7280;
+}
+
+.dark .meta dt {
+  color: #9aa3b2;
+}
+
+.meta dd {
+  margin: 0;
+  font-family: SFMono-Regular, Consolas, Menlo, monospace;
+  font-size: 0.85rem;
+  word-break: break-all;
+}
+
+.repo-link {
+  font-size: 0.9rem;
+  color: #1976d2;
+  text-decoration: none;
+}
+
+.dark .repo-link {
+  color: #6ea8fe;
+}
+
+.repo-link:hover {
+  text-decoration: underline;
+}
+
+.toggle {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 999px;
+  border: 1px solid #e5e5e5;
+  background: #ffffff;
+  color: #1a1a1a;
+  font-size: 1.1rem;
+  cursor: pointer;
+  transition: background 0.3s ease, border-color 0.3s ease;
+}
+
+.dark .toggle {
+  background: #171a21;
+  border-color: #262b36;
+  color: #e8e8ea;
+}
+
+.toggle:hover {
+  border-color: #1976d2;
+}
