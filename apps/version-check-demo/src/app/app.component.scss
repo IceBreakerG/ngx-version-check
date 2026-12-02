@@ -16,8 +16,7 @@
   transition: background 0.3s ease, color 0.3s ease;
 }
 
-:host-context(.dark) .page,
-.dark .page {
+:host-context(.dark) .page {
   background: #0f1115;
   color: #e8e8ea;
 }
@@ -34,7 +33,7 @@
   transition: background 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
 }
 
-.dark .card {
+:host-context(.dark) .card {
   background: #171a21;
   border-color: #262b36;
   box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
@@ -48,7 +47,7 @@
   color: #6b7280;
 }
 
-.dark .eyebrow {
+:host-context(.dark) .eyebrow {
   color: #9aa3b2;
 }
 
@@ -66,7 +65,7 @@ h1 {
   color: #4b5563;
 }
 
-.dark .tagline {
+:host-context(.dark) .tagline {
   color: #b6bcc8;
 }
 
@@ -78,7 +77,7 @@ h1 {
   background: #f0f0f2;
 }
 
-.dark .tagline code {
+:host-context(.dark) .tagline code {
   background: #232833;
 }
 
@@ -92,7 +91,7 @@ h1 {
   border-bottom: 1px solid #ececec;
 }
 
-.dark .meta {
+:host-context(.dark) .meta {
   border-color: #262b36;
 }
 
@@ -109,7 +108,7 @@ h1 {
   color: #6b7280;
 }
 
-.dark .meta dt {
+:host-context(.dark) .meta dt {
   color: #9aa3b2;
 }
 
@@ -126,7 +125,7 @@ h1 {
   text-decoration: none;
 }
 
-.dark .repo-link {
+:host-context(.dark) .repo-link {
   color: #6ea8fe;
 }
 
@@ -149,7 +148,7 @@ h1 {
   transition: background 0.3s ease, border-color 0.3s ease;
 }
 
-.dark .toggle {
+:host-context(.dark) .toggle {
   background: #171a21;
   border-color: #262b36;
   color: #e8e8ea;
