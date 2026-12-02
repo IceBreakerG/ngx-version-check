@@ -1,18 +1,37 @@
-The ngx-version-check service is an injectable Angular 8+ service for monitoring and notifying users of a new application version. The service exposes a boolean property (`NewVersionAvailable`) showing if a new version is available, or can accept a function to call to handle the actual notification. The project was created as another resource for a new framework at work.
+# ngx-version-check
 
-To install, use the command:
+An Angular 21+ library that polls `version.json` over HTTP and notifies your app when a new build is deployed. Built for standalone components and zoneless apps.
 
-`npm install --save ngx-version-check`
+## Installation
 
-## About version 1.1.0
-
-Version 1.1.0 of ngx-version-check adds support for Angular 13+ projects. I've tried to maintain compatibility with older projects, but if there are any errors, please add an issue with as much information and details about your project (Angular version, node version, npm version, etc) as possible for troubleshooting.
-
-## Usage Instructions
-
-In your angular.json file, add the library's assets folder to the assets array:
-
+```bash
+npm install ngx-version-check
 ```
+
+## How it works
+
+1. The library ships a `version.json` asset and a post-build script.
+2. After your app builds, the post-build script stamps `version.json` (version, hash, build date) into your dist output and replaces the `{{POST_BUILD_ENTERS_*}}` placeholders in the main bundle.
+3. At runtime, `VersionCheckService` polls `version.json` and compares the `version` string (and build hash) against the values stamped into the bundle. When they differ, a new deployment is available and your notification callback fires.
+
+## Usage
+
+### 1. Provide HttpClient
+
+The service injects `HttpClient`, so your application must provide it (standalone apps):
+
+```ts
+import { ApplicationConfig } from '@angular/core'
+import { provideHttpClient } from '@angular/common/http'
+
+export const appConfig: ApplicationConfig = {
+  providers: [provideHttpClient()]
+}
+```
+
+### 2. Add the library's assets folder to your assets array (e.g. in `angular.json`):
+
+```json
 "assets": [
   "src/favicon.ico",
   "src/assets",
@@ -24,83 +43,88 @@ In your angular.json file, add the library's assets folder to the assets array:
 ]
 ```
 
-In your AppModule, make sure you are importing the `HttpClientModule`.
+### 3. Start the service
 
-```
-@NgModule({
-  declarations: [AppComponent],
-  imports: [
-    BrowserModule,
-    AppRoutingModule,
-    HttpClientModule
-  ],
-  providers: [],
-  bootstrap: [AppComponent]
-})
-export class AppModule {}
-```
+Inject the service and start it from your component (standalone, zoneless):
 
-In the component you want to use for starting the service, inject the service in the constructor, and start it (with the configuration or with defaults) in the ngOnInit (or another) method:
-
-```
+```ts
+import { Component, OnInit, inject } from '@angular/core'
 import { VersionCheckService } from 'ngx-version-check'
-```
 
-```
-constructor(private versionCheckService: VersionCheckService) {}
+@Component({ ... })
+export class AppComponent implements OnInit {
+  private readonly versionCheck = inject(VersionCheckService)
 
-ngOnInit() {
-  this.versionCheckService.startVersionChecking({
-    frequency: 300000,
-    notification: this.showNotification
-  })
+  ngOnInit() {
+    this.versionCheck.startVersionChecking({
+      frequency: 300000,
+      notification: () => this.showNotification(),
+    })
+  }
+
+  private showNotification() {
+    // Handle how you want to display the notification to your users
+  }
 }
-
-showNotification() {
-  // Handle how you want to display the notification to your users
-  // This method will be called by the service when a new version is available
-}
 ```
 
-You can also use the service to display the version and build hash in your application as well. You can do this by making the service injection public, and using the following properties in your template:
+### Signals
 
-**Hash**: The build hash of the application.
+The service exposes read-only signals:
 
-**Version**: The version number of the application.
+- `version: Signal<string>` — the current build's version
+- `hash: Signal<string>` — the current build's hash
+- `buildDate: Signal<string>` — the current build's date (`YYYY.MM.DD`, informational)
+- `newVersionAvailable: Signal<boolean>` — true when a new build is available
 
-### Available Methods
+### Methods
 
-**checkVersion(notification: any)**: Checks the version of the application manually without an interval, and calls the notification method passed in if a new version is available.
+- `checkVersion(notification?: () => void)` — check once, without an interval
+- `startVersionChecking(config?: { frequency?: number; notification?: () => void })` — start polling (default frequency: 30 minutes)
+- `stopVersionChecking()` — stop polling (safe to call when not running)
 
-**startVersionChecking()**: Starts the version check service interval with the specified configuration.
+## Versioning
 
-**stopVersionChecking()**: Stops the version check service interval.
+The stamped version is the **semver from the application's package.json** (the project root where the build runs). `version.json` is regenerated by the post-build script on every build and contains:
 
-### Configuration
+- `version`: the semver from the application package.json (e.g. `1.0.0`)
+- `hash`: the build hash of the main bundle
+- `buildDate`: the build date (`YYYY.MM.DD`), informational only — never compared
 
-**frequency**: (Defaults to 1800000 [30mins]) The time (in milliseconds) to wait between checks.
+The `{{POST_BUILD_ENTERS_VERSION_HERE}}` placeholder in the main bundle is stamped with the same semver.
 
-**notification**: (Optional) The method that handles the notification to the user that a new version is available.
+### Unreleased fallback (0.0.0)
+
+If the application package.json version is the default `0.0.0` (unreleased), the post-build script falls back to the date-based scheme (`YYYY.MM.DD`, optionally with a same-day revision counter) and stamps that instead. Leaving the application package.json at `0.0.0` therefore disables semver stamping entirely. To enable semver, set the application package.json version to a real semver (e.g. `1.0.0`) and rebuild.
+
+### Breaking changes
+
+- The version string format changed from date-based (`year.month.day.revision`) to semver (e.g. `21.0.0`). Any consumer comparing versions or parsing the string must be updated.
+- `version.json` gained a `buildDate` field. Consumers that strictly validate the shape of `version.json` should allow this optional field.
+- `{{POST_BUILD_ENTERS_VERSION_HERE}}` now stamps semver instead of a date-based string.
 
 ## Build Requirements
 
-In order for the version check service to function, a post build script needs to be run after compiling your angular application so that the correct values are available to the service. The library's assets folder contains a file named `version.json` which is what will get read by the service. In your main `package.json` file, you will need a script, prefixed with `post`, to trigger the post build script, followed by an optional parameter, consumer, which is the outputPath directory set in your angular.json file behind `dist`:
+The library's assets folder contains a `version.json` file which the service reads. After your app builds, a post-build script must run so the correct values are available. In your main `package.json`, add a script prefixed with `post` that triggers the library's post-build script, followed by the name of your project (the outputPath directory set in your `angular.json`, behind `dist`):
 
-```
+```json
 {
-  "name": "consumer",
   "scripts": {
-    "build": "ng build --prod",
-    "postbuild": "node ./node_modules/ngx-version-check/build/post-build.js consumer"
+    "build": "ng build",
+    "postbuild": "node ./node_modules/ngx-version-check/build/post-build.js <your-project-name>"
   }
 }
 ```
 
 Notes:
 
-- The **_outputPath directory parameter_** is now optional as of version 1.0.5. If your `outputPath` property is set to `dist`, leaving out the project name parameter will now use the base `dist` output folder.
-- The name of your post build script should be whatever you're using to trigger the build (ie. If your build script was named `buildmyproject`, your post build script would be `postbuildmyproject`).
+- Replace `<your-project-name>` with your application's project name (the outputPath directory set in your `angular.json`, behind `dist`). The project name parameter is optional. If omitted, the base `dist` folder is used.
+- The post-build script name should match your build script (e.g. `buildmyproject` -> `postbuildmyproject`).
 
 ## Current Limitations
 
-Currently, the version check service only supports displaying date version (ie. year.month.day). There may be plans to change this in the future. Don't worry though, the service uses the build hash to compare versions, not the date.
+The service compares the `version` string from `version.json` (and the build hash) to detect new deployments. The `buildDate` field is informational only and is not used for the new-version check.
+
+## License
+
+MIT
