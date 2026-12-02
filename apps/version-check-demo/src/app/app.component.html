@@ -1,12 +1,15 @@
 <main class="page">
+  <div class="orb orb-a" aria-hidden="true"></div>
+  <div class="orb orb-b" aria-hidden="true"></div>
+
   <button class="toggle" type="button" (click)="toggleDarkMode()" [attr.aria-label]="darkMode() ? 'Switch to light mode' : 'Switch to dark mode'">
     {{ darkMode() ? '☀' : '☾' }}
   </button>
 
   <section class="card">
-    <p class="eyebrow">ngx-version-check</p>
-    <h1>{{ title }}</h1>
-    <p class="tagline">Polls <code>version.json</code> and notifies you when a new build is deployed.</p>
+    <div class="badge"><span class="badge-dot"></span>Live demo</div>
+    <h1>ngx-version-<span class="gradient-text">check</span></h1>
+    <p class="tagline">Keep your users on the latest build — ngx-version-check checks for a new version in the background and tells you when one is deployed.</p>
 
     <dl class="meta">
       <div>
@@ -23,6 +26,9 @@
       </div>
     </dl>
 
-    <a class="repo-link" href="https://github.com/IceBreakerG/ngx-version-check" target="_blank" rel="noopener">View on GitHub →</a>
+    <a class="repo-link" href="https://github.com/IceBreakerG/ngx-version-check" target="_blank" rel="noopener">
+      View on GitHub
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+    </a>
   </section>
 </main>
