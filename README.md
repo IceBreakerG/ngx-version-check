@@ -111,14 +111,14 @@ The library's assets folder contains a `version.json` file which the service rea
 {
   "scripts": {
     "build": "ng build",
-    "postbuild": "node ./node_modules/ngx-version-check/build/post-build.js consumer"
+    "postbuild": "node ./node_modules/ngx-version-check/build/post-build.js <your-project-name>"
   }
 }
 ```
 
 Notes:
 
-- The project name parameter is optional. If omitted, the base `dist` folder is used.
+- Replace `<your-project-name>` with your application's project name (the outputPath directory set in your `angular.json`, behind `dist`). The project name parameter is optional. If omitted, the base `dist` folder is used.
 - The post-build script name should match your build script (e.g. `buildmyproject` -> `postbuildmyproject`).
 
 ## Current Limitations

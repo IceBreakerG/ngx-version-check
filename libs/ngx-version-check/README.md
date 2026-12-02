@@ -75,12 +75,12 @@ After your app builds, run the library's post-build script so `version.json` is 
 {
   "scripts": {
     "build": "ng build",
-    "postbuild": "node ./node_modules/ngx-version-check/build/post-build.js consumer"
+    "postbuild": "node ./node_modules/ngx-version-check/build/post-build.js <your-project-name>"
   }
 }
 ```
 
-The project name parameter is optional — if omitted, the base `dist` folder is used. The post-build script name should match your build script (e.g. `buildmyproject` -> `postbuildmyproject`).
+Replace `<your-project-name>` with your application's project name (the outputPath directory set in your `angular.json`, behind `dist`). The project name parameter is optional — if omitted, the base `dist` folder is used. The post-build script name should match your build script (e.g. `buildmyproject` -> `postbuildmyproject`).
 
 ## Versioning
 
