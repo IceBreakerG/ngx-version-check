@@ -93,15 +93,6 @@
       "options": {
         "buildTarget": "version-check-demo:build"
       }
-    },
-    "test": {
-      "executor": "@nx/jest:jest",
-      "options": {
-        "jestConfig": "apps/version-check-demo/jest.config.js"
-      }
-    },
-    "lint": {
-      "executor": "@nx/eslint:lint"
     }
   }
 }

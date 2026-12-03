@@ -1,7 +1,6 @@
 {
   "compileOnSave": false,
   "compilerOptions": {
-    "baseUrl": "./",
     "outDir": "./dist/out-tsc",
     "sourceMap": true,
     "declaration": false,
@@ -11,15 +10,24 @@
     "importHelpers": true,
     "target": "es2022",
     "useDefineForClassFields": true,
-    "typeRoots": ["node_modules/@types"],
-    "lib": ["es2022", "dom"],
+    "typeRoots": [
+      "node_modules/@types"
+    ],
+    "lib": [
+      "es2022",
+      "dom"
+    ],
     "paths": {
-      "ngx-version-check": ["libs/ngx-version-check/src/public-api.ts"]
+      "ngx-version-check": [
+        "./libs/ngx-version-check/src/public-api.ts"
+      ]
     }
   },
   "angularCompilerOptions": {
     "strictTemplates": true,
     "strictInjectionParameters": true
   },
-  "exclude": ["dist"]
+  "exclude": [
+    "dist"
+  ]
 }
