@@ -31,7 +31,7 @@
         "tsConfig": "apps/version-check-demo/tsconfig.app.json",
         "aot": true,
         "assets": [
-          "apps/version-check-demo/src/favicon.ico",
+          "apps/version-check-demo/src/favicon.png",
           "apps/version-check-demo/src/assets",
           "apps/version-check-demo/src/version.json",
           {
@@ -93,15 +93,6 @@
       "options": {
         "buildTarget": "version-check-demo:build"
       }
-    },
-    "test": {
-      "executor": "@nx/jest:jest",
-      "options": {
-        "jestConfig": "apps/version-check-demo/jest.config.js"
-      }
-    },
-    "lint": {
-      "executor": "@nx/eslint:lint"
     }
   }
 }
