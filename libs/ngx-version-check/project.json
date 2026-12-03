@@ -6,10 +6,9 @@
   "prefix": "lib",
   "targets": {
     "build": {
-      "executor": "@angular-devkit/build-angular:ng-packagr",
+      "executor": "@angular/build:library",
       "options": {
-        "tsConfig": "libs/ngx-version-check/tsconfig.lib.json",
-        "project": "libs/ngx-version-check/ng-package.json"
+        "tsConfig": "libs/ngx-version-check/tsconfig.lib.json"
       },
       "configurations": {
         "production": {
