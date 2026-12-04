@@ -75,7 +75,7 @@ After your app builds, run the library's post-build script so `version.json` is 
 {
   "scripts": {
     "build": "ng build",
-    "postbuild": "node ./node_modules/ngx-version-check/build/post-build.js <your-project-name>"
+    "postbuild": "node ./node_modules/ngx-version-check/build/post-build.cjs <your-project-name>"
   }
 }
 ```
