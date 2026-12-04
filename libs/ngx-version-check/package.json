@@ -28,5 +28,8 @@
     "@angular/core": ">=22.0.0",
     "rxjs": ">=6.5.3"
   },
-  "dependencies": {}
+  "dependencies": {},
+  "exports": {
+    ".": "./src/public-api.ts"
+  }
 }
