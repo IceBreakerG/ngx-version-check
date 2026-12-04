@@ -11,7 +11,7 @@ Nx workspace with an Angular library and a demo app:
 
 ## Workflow
 
-- PRs target the `integration` branch, never `main`, until the v21 release is cut. After the release, PRs target `main`. Branch prefix is `feature/`.
+- PRs target `main` (v22.0.0 release cut 2026-12-04; the `integration` branch no longer exists). Branch prefix is `feature/`.
 - After a PR merges, delete the merged feature branch (local and remote).
 - Tests, lint, and production build must pass before a PR is opened.
 
