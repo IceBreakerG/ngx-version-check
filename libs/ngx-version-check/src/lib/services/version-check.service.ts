@@ -34,7 +34,7 @@ export class VersionCheckService {
   version: Signal<string> = computed(() => this.currentVersion)
 
   // Private Properties
-  // The values of currentBuildDate, currentHash and currentVersion will be replaced by the post-build.js script
+  // The values of currentBuildDate, currentHash and currentVersion will be replaced by the post-build.cjs script
   private currentBuildDate = '{{POST_BUILD_ENTERS_BUILD_DATE_HERE}}'
   private currentHash = '{{POST_BUILD_ENTERS_HASH_HERE}}'
   private currentVersion = '{{POST_BUILD_ENTERS_VERSION_HERE}}'
@@ -103,7 +103,7 @@ export class VersionCheckService {
    * @returns Boolean value determining if the hash has changed between the application and version.json file.
    */
   private hasHashChanged(currentHash: string, newHash: string | undefined): boolean {
-    if (!currentHash || !newHash || currentHash === '{{POST_BUILD_ENTERS_HASH_HERE}}') {
+    if (!currentHash || !newHash || currentHash.startsWith('{{')) {
       return false
     }
 
@@ -119,7 +119,7 @@ export class VersionCheckService {
    * @returns Boolean value determining if the version has changed between the application and version.json file.
    */
   private hasVersionChanged(currentVersion: string, newVersion: string | undefined): boolean {
-    if (!currentVersion || !newVersion || currentVersion === '{{POST_BUILD_ENTERS_VERSION_HERE}}') {
+    if (!currentVersion || !newVersion || currentVersion.startsWith('{{')) {
       return false
     }
 
