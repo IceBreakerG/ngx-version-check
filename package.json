@@ -29,6 +29,7 @@
     "@angular/cli": "^22.3.0",
     "@angular/compiler-cli": "^22.3.2",
     "@angular/language-service": "^22.3.2",
+    "@angular/platform-browser-dynamic": "^22.3.2",
     "@angular/router": "^22.3.2",
     "@eslint/js": "^9.39.5",
     "@ngneat/spectator": "^22.1.0",
