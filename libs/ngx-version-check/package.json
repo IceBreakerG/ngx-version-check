@@ -1,6 +1,6 @@
 {
   "name": "ngx-version-check",
-  "version": "21.0.0",
+  "version": "21.0.1",
   "author": {
     "name": "Eric Garrison"
   },
@@ -28,5 +28,8 @@
     "@angular/core": ">=21.0.0",
     "rxjs": ">=6.5.3"
   },
-  "dependencies": {}
+  "dependencies": {},
+  "exports": {
+    ".": "./src/public-api.ts"
+  }
 }
