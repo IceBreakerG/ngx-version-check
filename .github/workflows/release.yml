@@ -30,7 +30,7 @@ jobs:
         id: version
         run: |
           VERSION=$(node -p "require('./libs/ngx-version-check/package.json').version")
-          PUBLISHED=$(npm view ngx-version-check@v21 version 2>/dev/null || echo "")
+          PUBLISHED=$(npm view ngx-version-check@v21-line version 2>/dev/null || echo "")
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           if [ -n "$PUBLISHED" ] && [ "$VERSION" = "$PUBLISHED" ]; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
@@ -41,7 +41,7 @@ jobs:
       - name: Publish to npm
         if: steps.version.outputs.changed == 'true'
         working-directory: dist/ngx-version-check
-        run: npm publish --tag v21
+        run: npm publish --tag v21-line
 
       - name: Create GitHub release
         if: steps.version.outputs.changed == 'true'
