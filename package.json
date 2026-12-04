@@ -9,7 +9,7 @@
     "lint": "nx run-many -t lint",
     "create-package": "npm run build-library && npm run package-library",
     "build-library": "nx build ngx-version-check --configuration production",
-    "postbuild": "node libs/ngx-version-check/src/build/post-build.js version-check-demo",
+    "postbuild": "node libs/ngx-version-check/src/build/post-build.cjs version-check-demo",
     "postbuild-library": "node -e \"const fs=require('fs');fs.cpSync('libs/ngx-version-check/src/build','dist/ngx-version-check/build',{recursive:true,force:true});fs.cpSync('libs/ngx-version-check/src/assets','dist/ngx-version-check/assets',{recursive:true,force:true});\"",
     "package-library": "cd dist/ngx-version-check && npm pack"
   },

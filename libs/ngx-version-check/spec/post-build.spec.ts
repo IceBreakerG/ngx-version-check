@@ -12,7 +12,7 @@ const {
   readVersionFromFile,
   extractHash,
   postBuild,
-} = require('../src/build/post-build.js')
+} = require('../src/build/post-build.cjs')
 
 const NOW = new Date(2026, 10, 29) // 2026-11-29
 

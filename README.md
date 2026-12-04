@@ -111,7 +111,7 @@ The library's assets folder contains a `version.json` file which the service rea
 {
   "scripts": {
     "build": "ng build",
-    "postbuild": "node ./node_modules/ngx-version-check/build/post-build.js <your-project-name>"
+    "postbuild": "node ./node_modules/ngx-version-check/build/post-build.cjs <your-project-name>"
   }
 }
 ```
