@@ -201,8 +201,8 @@ async function main(basePath) {
   }
 
   const resolvedBasePath = basePath || path.join(
-    __dirname,
-    project ? `../../../../dist/${project}/browser/` : `../../../../dist/`
+    process.cwd(),
+    project ? `dist/${project}/browser/` : 'dist/'
   )
 
   console.log(`Project: ${project || '(none)'}`)
